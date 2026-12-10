@@ -177,7 +177,7 @@
       phase: 'setup', nightNo: 0, dayNo: 0, night: null,
       players: [], log: [],
       captain: null, captainElected: false, engelOpen: true, powersLost: false,
-      wolfDied: false, wolfRoundsNext: 1, ritterRevenge: null, doubleVote: false,
+      wolfDied: false, wolfRoundsNext: 1, ritterPending: [], doubleVote: false,
       instantWin: null, intro: null, votes: [], electVotes: [], suspicions: [],
       over: false, winner: null
     };
@@ -193,7 +193,7 @@
         id: pp.id, name: pp.name, avatar: pp.avatar == null ? i : pp.avatar,
         role: role, origRole: role, team: BY(role).team,
         alive: true, revealed: false, cause: null, notes: [], introDone: false, roleChanged: false,
-        lover: null, enchanted: false, doused: false, lives: role === 'alte' ? 1 : 0,
+        lover: null, enchantedBy: [], dousedBy: [], lives: role === 'alte' ? 1 : 0,
         heal: true, poison: true, lastProtected: null, raecherTarget: null, model: null,
         used: false, prinzUsed: false, noVote: false, foxLost: false, dogChosen: false
       });
@@ -232,10 +232,10 @@
     if (isWolfVoter(p)) lines.push(wolfLine(game, p));
     lines = lines.concat(p.notes);
     p.notes = [];
-    if (p.alive && p.enchanted) {
-      var ench = game.players.filter(function (q) { return q.alive && q.enchanted; }).map(function (q) { return q.id; });
+    if (p.alive) p.enchantedBy.forEach(function (rfId) {
+      var ench = game.players.filter(function (q) { return q.alive && q.enchantedBy.indexOf(rfId) >= 0; }).map(function (q) { return q.id; });
       lines.push('Du bist vom Rattenfänger verzaubert. Verzaubert sind: ' + names(game, ench) + '.');
-    }
+    });
     return lines;
   }
   function wolfLine(game, p) {
@@ -335,7 +335,7 @@
       return chooseStep(p, { text: 'Möchtest du das Opfer der Werwölfe in dieser Nacht infizieren, statt es zu töten? Es überlebt und wird heimlich zum Werwolf. Das geht nur einmal pro Spiel.',
         buttons: [{ id: 'infect', label: 'Infizieren', icon: 'check', disabled: false }], confirmLabel: 'Infizieren', skipLabel: 'Nicht infizieren' });
     },
-    done: function (game, p, it, resp) { game.night.infect = resp.button === 'infect' ? p.id : null; }
+    done: function (game, p, it, resp) { if (resp.button === 'infect') game.night.infects.push(p.id); }
   };
 
   ACT.grosserwolf = {
@@ -345,7 +345,7 @@
       return chooseStep(p, { text: 'Solange noch kein Werwolf gestorben ist, darfst du ein zusätzliches Opfer wählen.', players: popt(opts, 1, 1),
         confirmLabel: 'Umbringen', skipLabel: 'Überspringen' });
     },
-    done: function (game, p, it, resp) { if (resp.targets) game.night.gw = resp.targets[0]; }
+    done: function (game, p, it, resp) { if (resp.targets) game.night.gws.push({ by: p.id, target: resp.targets[0] }); }
   };
 
   ACT.weisserwolf = {
@@ -355,7 +355,7 @@
       return chooseStep(p, { text: 'Du darfst in dieser Nacht heimlich einen Werwolf töten.', players: popt(opts, 1, 1),
         confirmLabel: 'Umbringen', skipLabel: 'Überspringen' });
     },
-    done: function (game, p, it, resp) { if (resp.targets) game.night.ww = resp.targets[0]; }
+    done: function (game, p, it, resp) { if (resp.targets) game.night.wws.push({ by: p.id, target: resp.targets[0] }); }
   };
 
   ACT.seher = {
@@ -379,7 +379,7 @@
         confirmLabel: 'Auswählen', skipLabel: 'Überspringen' });
     },
     done: function (game, p, it, resp) {
-      if (resp.button === 'heal') { p.heal = false; game.night.heal = true; log(game, p.name + ' (Hexe) benutzt den Heiltrank.'); }
+      if (resp.button === 'heal') { p.heal = false; game.night.heals.push(p.id); log(game, p.name + ' (Hexe) benutzt den Heiltrank.'); }
       else if (resp.button === 'poison') front(game, [{ t: 'act', pid: p.id, a: 'hexePoison' }]);
     }
   };
@@ -389,7 +389,7 @@
       return chooseStep(p, { text: 'Wähle einen Spieler aus, den du vergiften möchtest.', players: popt(opts, 1, 1), confirmLabel: 'Vergiften', skipLabel: 'Doch nicht' });
     },
     done: function (game, p, it, resp) {
-      if (resp.targets) { p.poison = false; game.night.poison = resp.targets[0]; log(game, p.name + ' (Hexe) vergiftet ' + nm(game, resp.targets[0]) + '.'); }
+      if (resp.targets) { p.poison = false; game.night.poisons.push({ by: p.id, target: resp.targets[0] }); log(game, p.name + ' (Hexe) vergiftet ' + nm(game, resp.targets[0]) + '.'); }
     }
   };
 
@@ -400,7 +400,7 @@
       return chooseStep(p, { text: 'Wähle einen Spieler aus, den du beschützen möchtest.', info: dis.length ? ['Du darfst ' + nm(game, dis[0]) + ' nicht zweimal hintereinander beschützen.'] : [],
         players: popt(opts, 1, 1, dis), confirmLabel: 'Beschützen' });
     },
-    done: function (game, p, it, resp) { p.lastProtected = resp.targets[0]; game.night.doc = resp.targets[0]; }
+    done: function (game, p, it, resp) { p.lastProtected = resp.targets[0]; game.night.docs.push({ by: p.id, target: resp.targets[0] }); }
   };
 
   ACT.amor = {
@@ -436,7 +436,7 @@
       return chooseStep(p, { text: 'Du kannst einmal im Spiel Weihwasser auf einen Spieler werfen. Ist er ein Werwolf, stirbt er – sonst stirbst du selbst.',
         players: popt(opts, 1, 1), confirmLabel: 'Weihwasser werfen', skipLabel: 'Nicht jetzt' });
     },
-    done: function (game, p, it, resp) { if (resp.targets) { p.used = true; game.night.priest = { by: p.id, target: resp.targets[0] }; } }
+    done: function (game, p, it, resp) { if (resp.targets) { p.used = true; game.night.priests.push({ by: p.id, target: resp.targets[0] }); } }
   };
 
   ACT.dorfmaedchen = {
@@ -453,7 +453,7 @@
       var wolves = game.players.filter(function (q) { return isWolfVoter(q) && q.id !== p.id; });
       if (wolves.length) { var w = pick(game, wolves); lines.push('Du erkennst einen Werwolf: ' + w.name + '.'); hl.push(w.id); }
       else lines.push('Du siehst keinen Werwolf.');
-      if (rnd(game) < 0.25) { game.night.girlCaught = p.id; log(game, p.name + ' (Dorfmädchen) wird beim Blinzeln erwischt.'); }
+      if (rnd(game) < 0.25) { game.night.girlsCaught.push(p.id); log(game, p.name + ' (Dorfmädchen) wird beim Blinzeln erwischt.'); }
       front(game, [{ t: 'info', pid: p.id, roleId: 'dorfmaedchen', lines: lines, highlight: hl }]);
     }
   };
@@ -463,7 +463,7 @@
       var opts = livingIds(game, p.id); if (!opts.length) return null;
       return chooseStep(p, { text: 'Wähle einen Spieler aus, den du beschützen möchtest. Greifen die Werwölfe ihn an, stirbst du an seiner Stelle.', players: popt(opts, 1, 1), confirmLabel: 'Beschützen' });
     },
-    done: function (game, p, it, resp) { game.night.guard = resp.targets[0]; game.night.guardBy = p.id; }
+    done: function (game, p, it, resp) { game.night.guards.push({ by: p.id, target: resp.targets[0] }); }
   };
 
   ACT.fuchs = {
@@ -514,8 +514,8 @@
 
   ACT.pyromane = {
     build: function (game, p) {
-      var douseable = livingIds(game, p.id).filter(function (id) { return !P(game, id).doused; });
-      var doused = living(game).filter(function (q) { return q.doused; });
+      var douseable = livingIds(game, p.id).filter(function (id) { return P(game, id).dousedBy.indexOf(p.id) < 0; });
+      var doused = living(game).filter(function (q) { return q.dousedBy.indexOf(p.id) >= 0; });
       return chooseStep(p, { text: 'Übergieße einen Spieler mit Öl oder zünde alle Übergossenen an.',
         info: doused.length ? ['Mit Öl übergossen: ' + names(game, doused.map(function (q) { return q.id; }))] : ['Noch niemand ist mit Öl übergossen.'],
         buttons: [{ id: 'douse', label: 'Übergießen', icon: 'oil', disabled: douseable.length === 0 },
@@ -523,26 +523,26 @@
         confirmLabel: 'Auswählen', skipLabel: 'Überspringen' });
     },
     done: function (game, p, it, resp) {
-      if (resp.button === 'ignite') { game.night.ignite = true; log(game, p.name + ' (Pyromane) zündet an.'); }
+      if (resp.button === 'ignite') { game.night.ignites.push(p.id); log(game, p.name + ' (Pyromane) zündet an.'); }
       else if (resp.button === 'douse') front(game, [{ t: 'act', pid: p.id, a: 'pyroDouse' }]);
     }
   };
   ACT.pyroDouse = {
     build: function (game, p) {
-      var opts = livingIds(game, p.id).filter(function (id) { return !P(game, id).doused; });
+      var opts = livingIds(game, p.id).filter(function (id) { return P(game, id).dousedBy.indexOf(p.id) < 0; });
       if (!opts.length) return null;
       return chooseStep(p, { text: 'Wähle einen Spieler aus, den du mit Öl übergießen möchtest.', players: popt(opts, 1, 1), confirmLabel: 'Übergießen' });
     },
-    done: function (game, p, it, resp) { P(game, resp.targets[0]).doused = true; }
+    done: function (game, p, it, resp) { P(game, resp.targets[0]).dousedBy.push(p.id); }
   };
 
   ACT.rattenfaenger = {
     build: function (game, p) {
-      var opts = livingIds(game, p.id).filter(function (id) { return !P(game, id).enchanted; });
+      var opts = livingIds(game, p.id).filter(function (id) { return P(game, id).enchantedBy.indexOf(p.id) < 0; });
       if (!opts.length) return null;
       return chooseStep(p, { text: 'Wähle zwei Spieler aus, die du mit deiner Flöte verzauberst.', players: popt(opts, 2, 2), confirmLabel: 'Verzaubern' });
     },
-    done: function (game, p, it, resp) { game.night.enchant = resp.targets.slice(); }
+    done: function (game, p, it, resp) { game.night.enchants.push({ by: p.id, targets: resp.targets.slice() }); }
   };
 
   ACT.serienmoerder = {
@@ -550,7 +550,7 @@
       var opts = livingIds(game, p.id); if (!opts.length) return null;
       return chooseStep(p, { text: 'Wähle einen Spieler aus, den du töten möchtest.', players: popt(opts, 1, 1), confirmLabel: 'Töten' });
     },
-    done: function (game, p, it, resp) { game.night.sm = resp.targets[0]; }
+    done: function (game, p, it, resp) { game.night.sms.push({ by: p.id, target: resp.targets[0] }); }
   };
 
   // ---- Tag-/Folge-Aktionen
@@ -561,7 +561,7 @@
     },
     done: function (game, p, it, resp) {
       log(game, p.name + ' (Jäger) erschießt ' + nm(game, resp.targets[0]) + '.');
-      var batch = killPlayers(game, [{ pid: resp.targets[0], cause: C.jaeger, by: 'jaeger' }]);
+      var batch = killPlayers(game, [{ pid: resp.targets[0], cause: C.jaeger, by: 'jaeger', byId: p.id }]);
       front(game, deathsItems(batch, 'Der Schuss des Jägers', []));
     }
   };
@@ -628,17 +628,17 @@
       p.alive = false; p.cause = d.cause;
       var reveal = !!game.settings.revealOnDeath && !d.hide;
       if (reveal) p.revealed = true;
-      out.deaths.push({ playerId: p.id, roleId: reveal ? p.role : null, cause: d.cause });
+      out.deaths.push({ playerId: p.id, roleId: reveal ? p.role : null, cause: d.cause, by: d.by, byId: d.byId == null ? null : d.byId });
       log(game, p.name + ' stirbt (' + d.cause + ', ' + roleName(p.role) + ').');
       if (p.role === 'engel' && p.team === 'solo' && game.engelOpen && !game.instantWin) game.instantWin = { team: 'engel', ids: [p.id] };
       if (p.role === 'gerber' && d.by === 'vote' && !game.instantWin) game.instantWin = { team: 'gerber', ids: [p.id] };
       if (p.team === 'werwolf') game.wolfDied = true;
       if (p.role === 'wolfsjunges') game.wolfRoundsNext = 2;
-      if (p.lover) { var l = P(game, p.lover); if (l && l.alive) q.push({ pid: l.id, cause: C.lover, by: 'lover' }); }
-      if (p.role === 'raecher' && hasPower(game, p) && p.raecherTarget) { var rt = P(game, p.raecherTarget); if (rt && rt.alive) q.push({ pid: rt.id, cause: C.raecher, by: 'raecher' }); }
+      if (p.lover) { var l = P(game, p.lover); if (l && l.alive) q.push({ pid: l.id, cause: C.lover, by: 'lover', byId: p.id }); }
+      if (p.role === 'raecher' && hasPower(game, p) && p.raecherTarget) { var rt = P(game, p.raecherTarget); if (rt && rt.alive) q.push({ pid: rt.id, cause: C.raecher, by: 'raecher', byId: p.id }); }
       if (p.role === 'jaeger' && hasPower(game, p)) out.follow.push({ t: 'hunter', pid: p.id });
       if (game.captain === p.id) out.follow.push({ t: 'succ', pid: p.id });
-      if (p.role === 'ritter' && hasPower(game, p) && d.by === 'wolves') game.ritterRevenge = p.id;
+      if (p.role === 'ritter' && hasPower(game, p) && d.by === 'wolves') game.ritterPending.push(p.id);
       if (p.role === 'seher') {
         var lehr = game.players.filter(function (x) { return x.alive && x.role === 'seherlehrling' && hasPower(game, x); })[0];
         if (lehr) { lehr.role = 'seher'; lehr.roleChanged = true; lehr.notes.push('Der Seher ist gestorben – du hast seine Gabe übernommen.'); log(game, lehr.name + ' (Seher-Lehrling) wird zum Seher.'); }
@@ -678,7 +678,7 @@
     var al = living(game);
     if (!al.length) return { team: 'niemand', ids: [] };
     var rf = al.filter(function (p) { return p.role === 'rattenfaenger' && p.team === 'solo'; })[0];
-    if (rf && al.every(function (p) { return p === rf || p.enchanted; })) return { team: 'rattenfaenger', ids: [rf.id] };
+    if (rf && al.every(function (p) { return p === rf || p.enchantedBy.indexOf(rf.id) >= 0; })) return { team: 'rattenfaenger', ids: [rf.id] };
     if (al.length === 2 && al[0].lover === al[1].id && al[0].team !== al[1].team) return { team: 'liebespaar', ids: [al[0].id, al[1].id] };
     var lethal = al.filter(function (p) { return LETHAL_SOLO.indexOf(p.role) >= 0 && p.team === 'solo'; });
     if (al.length === 1 && lethal.length === 1) return { team: lethal[0].role, ids: [lethal[0].id] };
@@ -718,63 +718,72 @@
   // ---------------------------------------------------------------- night resolution
   function resolveNight(game) {
     var n = game.night, kills = [], lines = [];
-    var prot = {}; if (n.doc != null) prot[n.doc] = true;
+    var prot = {}; n.docs.forEach(function (d) { prot[d.target] = d.by; });
     var v1 = null, v2 = null;
     if (n.rounds >= 1) { var t1 = tally(game, n.wolfVotes[0]); if (t1.top.length) v1 = pick(game, t1.top); }
     if (n.rounds >= 2) { var t2 = tally(game, n.wolfVotes[1], null, v1 != null ? [v1] : []); if (t2.top.length) v2 = pick(game, t2.top); }
     if (v1 != null) log(game, 'Die Werwölfe wählen ' + nm(game, v1) + '.');
     if (v2 != null) log(game, 'Die Werwölfe wählen als zweites Opfer ' + nm(game, v2) + '.');
-
-    function attack(pid, viaVote, first) {
+    function firstVoter(round, target) {
+      var v = n.wolfVotes[round].filter(function (x) { return x.targetId === target; })[0];
+      return v ? v.voterId : null;
+    }
+    function guardOf(pid) { // lebender Leibwächter, der genau diesen Spieler bewacht
+      return n.guards.map(function (g) { return { g: P(game, g.by), t: g.target }; })
+        .filter(function (x) { return x.t === pid && x.g && x.g.alive && x.g.id !== pid; }).map(function (x) { return x.g; })[0] || null;
+    }
+    function attack(pid, viaVote, first, attackerId) {
       var p = P(game, pid); if (!p || !p.alive) return;
-      if (prot[pid]) { log(game, nm(game, pid) + ' wird beschützt.'); return; }
-      if (viaVote && n.heal) { log(game, nm(game, pid) + ' wird von der Hexe geheilt.'); return; }
-      if (n.guard === pid) {
-        var g = P(game, n.guardBy);
-        if (g && g.alive && g.id !== pid) { kills.push({ pid: g.id, cause: C.wolves, by: 'wolves' }); log(game, g.name + ' (Leibwächter) stirbt für ' + p.name + '.'); return; }
-      }
+      if (prot[pid] != null) { log(game, nm(game, pid) + ' wird von ' + nm(game, prot[pid]) + ' beschützt.'); return; }
+      if (viaVote && n.heals.length) { log(game, nm(game, pid) + ' wird von ' + nm(game, n.heals[0]) + ' (Hexe) geheilt.'); return; }
+      var g = guardOf(pid);
+      if (g) { kills.push({ pid: g.id, cause: C.wolves, by: 'wolves', byId: attackerId }); log(game, g.name + ' (Leibwächter) stirbt für ' + p.name + '.'); return; }
       if (viaVote && p.role === 'verfluchter' && p.team === 'dorf') {
         p.team = 'werwolf'; p.roleChanged = true;
         p.notes.push('Die Werwölfe haben dich angegriffen – der Fluch hat dich selbst zum Werwolf gemacht!');
         log(game, p.name + ' (Verfluchter) wird zum Werwolf.'); return;
       }
-      if (first && n.infect != null) {
-        var ur = P(game, n.infect);
-        if (ur && ur.alive && !ur.used) {
+      if (first) {
+        var ur = n.infects.map(function (id) { return P(game, id); }).filter(function (u) { return u && u.alive && !u.used; })[0];
+        if (ur) {
           ur.used = true; p.team = 'werwolf';
           p.notes.push('Der Urwolf hat dich infiziert – du bist jetzt ein Werwolf! Du behältst deine bisherige Fähigkeit.');
-          log(game, p.name + ' wird vom Urwolf infiziert.'); return;
+          log(game, p.name + ' wird von ' + ur.name + ' (Urwolf) infiziert.'); return;
         }
       }
       if (p.role === 'alte' && p.lives > 0) { p.lives--; log(game, p.name + ' (Alte) überlebt den Angriff.'); return; }
-      kills.push({ pid: pid, cause: C.wolves, by: 'wolves' });
+      kills.push({ pid: pid, cause: C.wolves, by: 'wolves', byId: attackerId });
     }
-    if (v1 != null) attack(v1, true, true);
-    if (v2 != null) attack(v2, true, false);
-    if (n.gw != null) attack(n.gw, false, false);
-    if (n.ww != null) attack(n.ww, false, false);
-    if (n.sm != null) {
-      if (prot[n.sm] || n.guard === n.sm) log(game, nm(game, n.sm) + ' wird vor dem Serienmörder beschützt.');
-      else kills.push({ pid: n.sm, cause: C.sm, by: 'sm' });
-    }
-    if (n.poison != null) kills.push({ pid: n.poison, cause: C.hexe, by: 'hexe' });
-    if (n.priest) {
-      var tgt = P(game, n.priest.target);
-      if (smellsWolf(tgt)) kills.push({ pid: tgt.id, cause: C.holy, by: 'priest' });
-      else kills.push({ pid: n.priest.by, cause: C.priest, by: 'priest' });
-    }
-    if (n.ignite) game.players.forEach(function (p) { if (p.alive && p.doused) kills.push({ pid: p.id, cause: C.fire, by: 'fire' }); });
-    if (n.ignite) game.players.forEach(function (p) { p.doused = false; });
-    if (game.ritterRevenge != null) {
-      var ki = game.players.findIndex ? game.players.findIndex(function (p) { return p.id === game.ritterRevenge; }) : -1;
-      game.ritterRevenge = null;
-      for (var s = 1; s <= game.players.length; s++) {
+    if (v1 != null) attack(v1, true, true, firstVoter(0, v1));
+    if (v2 != null) attack(v2, true, false, firstVoter(1, v2));
+    n.gws.forEach(function (x) { attack(x.target, false, false, x.by); });
+    n.wws.forEach(function (x) { attack(x.target, false, false, x.by); });
+    n.sms.forEach(function (x) {
+      if (prot[x.target] != null || guardOf(x.target)) log(game, nm(game, x.target) + ' wird vor dem Serienmörder beschützt.');
+      else kills.push({ pid: x.target, cause: C.sm, by: 'sm', byId: x.by });
+    });
+    n.poisons.forEach(function (x) { kills.push({ pid: x.target, cause: C.hexe, by: 'hexe', byId: x.by }); });
+    n.priests.forEach(function (x) {
+      var tgt = P(game, x.target);
+      if (smellsWolf(tgt)) kills.push({ pid: tgt.id, cause: C.holy, by: 'priest', byId: x.by });
+      else kills.push({ pid: x.by, cause: C.priest, by: 'priest', byId: x.by });
+    });
+    n.ignites.forEach(function (pyroId) {
+      game.players.forEach(function (p) {
+        var i = p.dousedBy.indexOf(pyroId);
+        if (i >= 0) { if (p.alive) kills.push({ pid: p.id, cause: C.fire, by: 'fire', byId: pyroId }); p.dousedBy.splice(i, 1); }
+      });
+    });
+    var pend = game.ritterPending; game.ritterPending = [];
+    pend.forEach(function (ritterId) {
+      var ki = -1; game.players.forEach(function (p, i) { if (p.id === ritterId) ki = i; });
+      for (var s = 1; s < game.players.length; s++) {
         var cand = game.players[(ki + s) % game.players.length];
-        if (cand.alive && cand.team === 'werwolf') { kills.push({ pid: cand.id, cause: C.ritter, by: 'ritter' }); break; }
+        if (cand.alive && cand.team === 'werwolf') { kills.push({ pid: cand.id, cause: C.ritter, by: 'ritter', byId: ritterId }); break; }
       }
-    }
-    if (n.girlCaught != null) kills.push({ pid: n.girlCaught, cause: C.wolves, by: 'girl' });
-    if (n.enchant) n.enchant.forEach(function (id) { var e = P(game, id); if (e) e.enchanted = true; });
+    });
+    n.girlsCaught.forEach(function (id) { kills.push({ pid: id, cause: C.wolves, by: 'girl', byId: id }); });
+    n.enchants.forEach(function (x) { x.targets.forEach(function (id) { var e = P(game, id); if (e && e.enchantedBy.indexOf(x.by) < 0) e.enchantedBy.push(x.by); }); });
 
     var batch = killPlayers(game, kills);
     var bear = game.players.filter(function (p) { return p.alive && p.role === 'baerenfuehrer' && hasPower(game, p); })[0];
@@ -796,8 +805,9 @@
         game.nightNo++; game.phase = 'night';
         var rounds = (game.nightNo === 1 && !game.settings.firstNightKill) ? 0 : (game.wolfRoundsNext || 1);
         game.wolfRoundsNext = 1;
-        game.night = { rounds: rounds, wolfVotes: [[], []], heal: false, poison: null, doc: null, guard: null, guardBy: null,
-          infect: null, gw: null, ww: null, sm: null, priest: null, ignite: false, enchant: null, girlCaught: null };
+        // Alle Nacht-Aktionen als Liste {by: Spieler-ID, ...} – nie pro Rolle
+        game.night = { rounds: rounds, wolfVotes: [[], []], heals: [], poisons: [], docs: [], guards: [],
+          infects: [], gws: [], wws: [], sms: [], priests: [], ignites: [], enchants: [], girlsCaught: [] };
         var title = game.nightNo + '. Nacht';
         var text = 'Es ist Nacht, alle Spieler schließen ihre Augen und gehen schlafen. Der Spielleiter bekommt das Gerät, schaut seine Rolle an und gibt es dem nächsten Spieler, wenn er fertig ist.';
         setCur(game, { kind: 'phase', theme: 'night', title: title, text: text, speak: title + '. ' + text, sound: 'night', phase: 'night', number: game.nightNo, button: 'Bereit' }, { h: 'nightPhase' });
@@ -912,7 +922,9 @@
       case 'vturn':
         p = P(game, it.pid); if (!p || !p.alive) return;
         setCur(game, handoffStep(game, p, 'day'), { h: 'noop' });
-        front(game, [{ t: 'act', pid: p.id, a: it.a, target: it.target, cause: it.cause }]);
+        var ai = { t: 'act', pid: p.id, a: it.a };
+        if (it.target != null) { ai.target = it.target; ai.cause = it.cause; }
+        front(game, [ai]);
         return;
       case 'voteResolve':
         front(game, resolveVote(game, it.round));
@@ -921,7 +933,7 @@
         var ex = P(game, it.target), xl = [];
         if (!ex.alive) return;
         if (ex.role === 'alte') { game.powersLost = true; xl.push('Das Dorf hat die Alte hingerichtet – alle Dorfbewohner verlieren ihre besonderen Fähigkeiten.'); log(game, 'Die Dorfbewohner verlieren ihre Fähigkeiten.'); }
-        var b = killPlayers(game, [{ pid: ex.id, cause: it.cause, by: 'vote', hide: it.hide }]);
+        var b = killPlayers(game, [{ pid: ex.id, cause: it.cause, by: 'vote', byId: null, hide: it.hide }]);
         if (it.hide && b.deaths[0]) xl.push('Die Rolle von ' + ex.name + ' bleibt geheim.');
         front(game, deathsItems(b, 'Hinrichtung', xl));
         return;

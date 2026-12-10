@@ -188,7 +188,7 @@
   }
 
   function screenKey() {
-    if (S.screen === 'game' && S.step) return 'game:' + S.step.id;
+    if (S.screen === 'game' && S.step) return 'game:' + S.step.id + (S.gate ? 'g' : '');
     return S.screen;
   }
 
@@ -440,6 +440,13 @@
   SCREENS.game = function () {
     var st = S.step;
     if (!st) return { cls: 't-neutral', html: errorHtml({ message: 'Kein Spielschritt.' }) };
+    if (S.gate && st.playerId && (st.kind === 'choose' || st.kind === 'info')) {
+      // Resumed in the middle of a secret step: hand the device over first.
+      var p = playerMap()[st.playerId] || { name: '?' };
+      var out = STEP.handoff({ playerId: st.playerId, text: 'Das Spiel geht weiter.', button: 'Ich bin ' + p.name }, playerMap());
+      out.html = out.html.replace('data-act="answer"', 'data-act="ungate"');
+      return out;
+    }
     var fn = STEP[st.kind] || STEP.info;
     return fn(st, playerMap());
   };
@@ -724,8 +731,8 @@
     LS.set('ww.game', S.game);
     refreshStep(); render(); stepEffects();
   }
-  function enterGame(game) {
-    S.game = game; S.screen = 'game'; S.shownStepId = null; S.timer = null;
+  function enterGame(game, gate) {
+    S.game = game; S.screen = 'game'; S.shownStepId = null; S.timer = null; S.gate = !!gate;
     refreshStep(); render(); stepEffects();
   }
   function startGame(playersOverride) {
@@ -758,7 +765,8 @@
   var A = {
     home: function () { stopSpeech(); S.sheet = null; renderLayer(); go('start'); },
     newGame: function () { stopSpeech(); go('players'); },
-    resume: function () { var g = savedGame(); if (g) enterGame(g); else render(); },
+    resume: function () { var g = savedGame(); if (g) enterGame(g, true); else render(); },
+    ungate: function () { S.gate = false; haptic(15); render(); },
     lexikon: function () { openAside('lexikon'); },
     settings: function () { openAside('settings'); },
     back: function () {
