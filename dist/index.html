@@ -1669,7 +1669,9 @@ h1, h2, h3, p { margin: 0; }
       var text = 'Wähle einen Spieler aus, der umgebracht werden soll. Die anderen Werwölfe können deine Wahl sehen. Bei Stimmengleichheit wird ein zufälliges Opfer ausgewählt.';
       if (game.night.rounds > 1) text = (it.round === 0 ? 'Das Wolfsjunge ist tot – heute Nacht tötet ihr zwei Opfer. Erstes Opfer: ' : 'Zweites Opfer: ') + text;
       var wr = (WOLF_ROLES.indexOf(p.role) >= 0 || p.role === 'weisserwolf') ? p.role : 'werwolf';
-      return chooseStep(p, { roleId: wr, title: 'Werwolf', text: text, info: [wolfLine(game, p)], players: popt(opts, 1, 1),
+      var prev = game.night.wolfVotes[it.round].filter(function (v) { return v.voterId !== p.id; });
+      var winfo = [wolfLine(game, p)].concat(prev.length ? prev.map(function (v) { return nm(game, v.voterId) + ' hat ' + nm(game, v.targetId) + ' gewählt.'; }) : ['Du stimmst als Erster ab.']);
+      return chooseStep(p, { roleId: wr, title: 'Werwolf', text: text, info: winfo, players: popt(opts, 1, 1),
         votes: clone(game.night.wolfVotes[it.round]), confirmLabel: 'Umbringen' });
     },
     done: function (game, p, it, resp) {
