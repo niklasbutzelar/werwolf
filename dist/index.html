@@ -486,173 +486,1926 @@ h1, h2, h3, p { margin: 0; }
   <div id="toast" role="status"></div>
 </div>
 <noscript><p style="padding:24px;font-family:system-ui">Diese App braucht JavaScript.</p></noscript>
-<script>/* dev/stubs/roles.js */
-/* DEV STUB – throwaway. Real file: src/roles.js (engine agent). */
+<script>/* src/roles.js */
+/* Werwolf – Rollen-Definitionen (WW.ROLES, WW.ROLE_BY_ID) */
 (function () {
   var root = typeof window !== 'undefined' ? window : globalThis;
-  var WW = root.WW = root.WW || {};
-  function r(id, name, team, group, short, max, groupSize, power) {
-    return { id: id, name: name, team: team, group: group, short: short,
-      long: short + ' Dies ist ein Platzhaltertext aus dem Entwicklungs-Stub. Die echte Beschreibung kommt aus roles.js.',
-      max: max, groupSize: groupSize || 1, power: power };
+  root.WW = root.WW || {};
+
+  function R(id, name, team, group, power, max, groupSize, short, long) {
+    return { id: id, name: name, team: team, group: group, short: short, long: long,
+      max: max, groupSize: groupSize, power: power };
   }
-  WW.ROLES = [
-    r('dorfbewohner', 'Dorfbewohner', 'dorf', 'basis', 'Hat keine besondere Fähigkeit.', 99, 1, 1),
-    r('werwolf', 'Werwolf', 'werwolf', 'basis', 'Frisst jede Nacht einen Dorfbewohner.', 99, 1, -6),
-    r('seher', 'Seher', 'dorf', 'basis', 'Sieht jede Nacht die Rolle eines Spielers.', 1, 1, 7),
-    r('hexe', 'Hexe', 'dorf', 'basis', 'Hat einen Heiltrank und einen Gifttrank.', 1, 1, 4),
-    r('doktor', 'Doktor', 'dorf', 'basis', 'Schützt jede Nacht einen Spieler.', 1, 1, 4),
-    r('jaeger', 'Jäger', 'dorf', 'basis', 'Nimmt beim Sterben jemanden mit.', 1, 1, 3),
-    r('amor', 'Amor', 'dorf', 'basis', 'Verliebt in der ersten Nacht zwei Spieler.', 1, 1, -3),
-    r('raecher', 'Rächer', 'dorf', 'dorf', 'Sein Ziel stirbt mit ihm.', 1, 1, 2),
-    r('schwestern', 'Schwestern', 'dorf', 'dorf', 'Zwei Schwestern, die sich kennen.', 2, 2, 4),
-    r('brueder', 'Brüder', 'dorf', 'dorf', 'Drei Brüder, die sich kennen.', 3, 3, 6),
-    r('prinz', 'Prinz', 'dorf', 'dorf', 'Überlebt die erste Hinrichtung.', 1, 1, 3),
-    r('ritter', 'Ritter mit rostigem Schwert', 'dorf', 'dorf', 'Rächt sich an den Wölfen.', 1, 1, 3),
-    r('wolfsjunges', 'Wolfsjunges', 'werwolf', 'werwolf', 'Stirbt es, töten die Wölfe zweimal.', 1, 1, -8),
-    r('urwolf', 'Urwolf', 'werwolf', 'werwolf', 'Kann einmal ein Opfer infizieren.', 1, 1, -10),
-    r('wolfshund', 'Wolfshund', 'dorf', 'werwolf', 'Wählt in der ersten Nacht seine Seite.', 1, 1, -2),
-    r('weisserwolf', 'Weißer Werwolf', 'solo', 'solo', 'Will als Einziger übrig bleiben.', 1, 1, -6),
-    r('gerber', 'Gerber', 'solo', 'solo', 'Gewinnt, wenn er hingerichtet wird.', 1, 1, -1)
+
+  var ROLES = [
+    // ---------- basis ----------
+    R('dorfbewohner', 'Dorfbewohner', 'dorf', 'basis', 1, 99, 1,
+      'Ein einfacher Dorfbewohner ohne besondere Fähigkeit.',
+      'Der Dorfbewohner hat keine besondere Fähigkeit. Er muss am Tag gut zuhören, Lügen entlarven und mit seiner Stimme helfen, die Werwölfe zu finden. Nachts bekommt er eine kleine Ablenkungsaufgabe, damit niemand an der Dauer seines Zuges erkennt, wer er ist. Das Dorf gewinnt, wenn alle Werwölfe und gefährlichen Einzelgänger tot sind.'),
+    R('werwolf', 'Werwolf', 'werwolf', 'basis', -6, 99, 1,
+      'Wählt jede Nacht gemeinsam mit den anderen Werwölfen ein Opfer.',
+      'Die Werwölfe kennen sich gegenseitig. Jede Nacht stimmt jeder Werwolf reihum für ein Opfer, spätere Wölfe sehen die bisherigen Stimmen. Die Mehrheit entscheidet, bei Gleichstand wird zufällig gewählt. Am Tag tarnen sich die Werwölfe als harmlose Dorfbewohner. Sie gewinnen, wenn sie mindestens so viele sind wie alle übrigen Spieler.'),
+    R('seher', 'Seher', 'dorf', 'basis', 7, 2, 1,
+      'Sieht jede Nacht die Rolle eines Spielers.',
+      'Der Seher wählt jede Nacht einen Spieler und erfährt dessen Rolle. Mit diesem Wissen kann er das Dorf am Tag in die richtige Richtung lenken – sollte sich aber nicht zu früh verraten, sonst wird er schnell zum Ziel der Werwölfe. Achtung: Der Lykanthrop erscheint ihm als Werwolf.'),
+    R('hexe', 'Hexe', 'dorf', 'basis', 4, 2, 1,
+      'Besitzt je einmal einen Heiltrank und einen Gifttrank.',
+      'Die Hexe hat einen Heiltrank und einen Gifttrank, beide nur einmal im Spiel. Der Heiltrank rettet das Opfer der Werwölfe in dieser Nacht, ohne dass die Hexe erfährt, wer es ist. Mit dem Gift kann sie einen beliebigen Spieler töten. Pro Nacht darf sie höchstens einen Trank benutzen.'),
+    R('doktor', 'Doktor', 'dorf', 'basis', 4, 2, 1,
+      'Beschützt jede Nacht einen Spieler vor dem Angriff der Werwölfe.',
+      'Der Doktor wählt jede Nacht einen Spieler, den er beschützt – auch sich selbst. Wird dieser Spieler angegriffen, überlebt er. Er darf aber nicht zweimal hintereinander denselben Spieler beschützen.'),
+    R('jaeger', 'Jäger', 'dorf', 'basis', 3, 2, 1,
+      'Wenn er stirbt, nimmt er einen Spieler mit in den Tod.',
+      'Der Jäger hat keine nächtliche Fähigkeit. Stirbt er jedoch – egal ob nachts oder durch die Abstimmung –, darf er sofort einen Spieler erschießen, der mit ihm stirbt. Ein guter Schuss kann das Spiel entscheiden.'),
+    R('amor', 'Amor', 'dorf', 'basis', -1, 1, 1,
+      'Verliebt in der ersten Nacht zwei Spieler ineinander.',
+      'Amor wählt in der ersten Nacht zwei Spieler (auch sich selbst), die sich unsterblich ineinander verlieben. Stirbt einer der beiden, stirbt der andere sofort aus Liebeskummer. Gehören die Verliebten zu verschiedenen Seiten, gewinnen sie nur gemeinsam, wenn sie als Letzte übrig bleiben.'),
+
+    // ---------- dorf ----------
+    R('raecher', 'Rächer', 'dorf', 'dorf', 2, 3, 1,
+      'Wählt jede Nacht ein Ziel, das mit ihm stirbt, falls er getötet wird.',
+      'Der Rächer bestimmt jede Nacht einen Spieler als sein Ziel. Stirbt der Rächer, egal auf welche Weise, reißt er sein aktuelles Ziel mit in den Tod. Er sollte also immer den Spieler wählen, den er am meisten verdächtigt.'),
+    R('seherlehrling', 'Seher-Lehrling', 'dorf', 'dorf', 4, 1, 1,
+      'Wird zum Seher, sobald der Seher stirbt.',
+      'Der Seher-Lehrling ist zunächst ein einfacher Dorfbewohner. Stirbt der Seher, übernimmt er dessen Gabe und sieht ab dann jede Nacht die Rolle eines Spielers. Er erfährt es in seinem nächsten Zug.'),
+    R('pazifist', 'Pazifist', 'dorf', 'dorf', -1, 2, 1,
+      'Darf bei der Abstimmung nur „Enthaltung“ wählen.',
+      'Der Pazifist gehört zum Dorf, lehnt aber jede Gewalt ab. Bei der Tagesabstimmung darf er nur „Enthaltung“ wählen. Mit Worten kann er dem Dorf aber trotzdem helfen.'),
+    R('priester', 'Priester', 'dorf', 'dorf', 3, 2, 1,
+      'Kann einmal im Spiel Weihwasser auf einen Spieler werfen.',
+      'Einmal pro Spiel darf der Priester nachts Weihwasser auf einen Spieler werfen. Ist dieser ein Werwolf, stirbt er. Ist er es nicht, stirbt der Priester selbst. Er sollte sich also sehr sicher sein.'),
+    R('dorfmaedchen', 'Dorfmädchen', 'dorf', 'dorf', 3, 1, 1,
+      'Kann nachts blinzeln und die Werwölfe beobachten – riskant!',
+      'Das Dorfmädchen darf nachts heimlich blinzeln. Dann sieht es die bisher abgegebenen Stimmen der Werwölfe und erkennt einen Werwolf. Doch mit 25 % Wahrscheinlichkeit wird es dabei erwischt und am Morgen tot aufgefunden.'),
+    R('dorfdepp', 'Dorfdepp', 'dorf', 'dorf', 1, 2, 1,
+      'Überlebt seine Hinrichtung, verliert aber sein Stimmrecht.',
+      'Wird der Dorfdepp vom Dorf hingerichtet, erkennt man im letzten Moment, dass er nur ein harmloser Trottel ist: Er wird aufgedeckt und überlebt. Allerdings darf er ab dann nicht mehr mit abstimmen. Ansonsten ist er ein normaler Dorfbewohner.'),
+    R('alte', 'Die Alte', 'dorf', 'dorf', 2, 2, 1,
+      'Überlebt den ersten Angriff der Werwölfe.',
+      'Die Alte ist zäh: Den ersten Angriff der Werwölfe überlebt sie. Wird sie aber vom Dorf hingerichtet, ist die Schande so groß, dass alle Dorfbewohner mit Sonderrollen ihre Fähigkeiten verlieren. Das Dorf sollte also gut überlegen, bevor es sie verdächtigt.'),
+    R('suendenbock', 'Sündenbock', 'dorf', 'dorf', 1, 1, 1,
+      'Stirbt bei Gleichstand in der Abstimmung.',
+      'Endet die Tagesabstimmung mit einem Gleichstand, wird nicht niemand, sondern der Sündenbock hingerichtet. Er gehört zum Dorf und hat sonst keine Fähigkeit.'),
+    R('leibwaechter', 'Leibwächter', 'dorf', 'dorf', 3, 2, 1,
+      'Beschützt jede Nacht einen anderen Spieler und stirbt notfalls für ihn.',
+      'Der Leibwächter wählt jede Nacht einen anderen Spieler, den er beschützt. Greifen die Werwölfe diesen Spieler an, wirft sich der Leibwächter dazwischen und stirbt an seiner Stelle.'),
+    R('baerenfuehrer', 'Bärenführer', 'dorf', 'dorf', 3, 1, 1,
+      'Sein Bär brummt morgens, wenn ein Werwolf neben ihm sitzt.',
+      'Jeden Morgen schnüffelt der Bär des Bärenführers an seinen beiden lebenden Sitznachbarn. Gehört einer von ihnen zu den Werwölfen, brummt der Bär – das hört das ganze Dorf in der Morgenmeldung.'),
+    R('ritter', 'Ritter mit dem rostigen Schwert', 'dorf', 'dorf', 2, 2, 1,
+      'Wird er von den Werwölfen getötet, stirbt in der nächsten Nacht ein Werwolf.',
+      'Der Ritter trägt ein rostiges Schwert. Wird er von den Werwölfen getötet, verletzt er dabei den nächsten Werwolf zu seiner Linken (in Sitzreihenfolge). Dieser stirbt in der folgenden Nacht an einer Blutvergiftung.'),
+    R('fuchs', 'Fuchs', 'dorf', 'dorf', 3, 2, 1,
+      'Erschnüffelt nachts, ob unter drei Spielern ein Werwolf ist.',
+      'Der Fuchs wählt nachts drei Spieler und erfährt, ob mindestens ein Werwolf unter ihnen ist. Riecht er keinen Werwolf, verliert er seine Fähigkeit für den Rest des Spiels.'),
+    R('schwestern', 'Schwestern', 'dorf', 'dorf', 2, 2, 2,
+      'Zwei Schwestern, die einander kennen.',
+      'Die beiden Schwestern erfahren in der ersten Nacht, wer die andere ist. Sie wissen also sicher, dass sie einander vertrauen können, und können sich am Tag gegenseitig unterstützen.'),
+    R('brueder', 'Brüder', 'dorf', 'dorf', 2, 3, 3,
+      'Drei Brüder, die einander kennen.',
+      'Die drei Brüder erfahren in der ersten Nacht, wer die anderen sind. Sie können sich blind vertrauen und gemeinsam das Dorf anführen.'),
+    R('magd', 'Ergebene Magd', 'dorf', 'dorf', 2, 1, 1,
+      'Kann die Rolle eines Hingerichteten übernehmen.',
+      'Nach einer Hinrichtung wird die Magd gefragt, ob sie die Rolle des Hingerichteten übernehmen möchte. Tut sie es, ist das öffentlich, aber die Rolle des Toten wird nicht verraten – nur die Magd erfährt sie. Sie spielt dann mit dieser Rolle (und deren Seite) weiter.'),
+    R('prinz', 'Prinz', 'dorf', 'dorf', 2, 2, 1,
+      'Überlebt einmal seine Hinrichtung.',
+      'Wird der Prinz vom Dorf hingerichtet, gibt er sich zu erkennen und überlebt. Das klappt nur einmal. Ansonsten ist er ein normaler Dorfbewohner.'),
+    R('richter', 'Stotternder Richter', 'dorf', 'dorf', 3, 1, 1,
+      'Kann einmal pro Spiel eine zweite Abstimmung anordnen.',
+      'Einmal im Spiel darf der Richter nachts festlegen, dass es am nächsten Tag zwei Abstimmungen gibt. Direkt nach der ersten Hinrichtung wird dann noch einmal abgestimmt.'),
+    R('lykanthrop', 'Lykanthrop', 'dorf', 'dorf', -1, 2, 1,
+      'Ein Dorfbewohner, den der Seher für einen Werwolf hält.',
+      'Der Lykanthrop gehört zum Dorf und hat keine Fähigkeit. Doch auf ihm liegt ein Fluch: Der Seher sieht ihn als Werwolf. Er muss das Dorf also überzeugen, dass er unschuldig ist.'),
+    R('verfluchter', 'Verfluchter', 'dorf', 'dorf', -3, 2, 1,
+      'Wird zum Werwolf, wenn die Werwölfe ihn angreifen.',
+      'Der Verfluchte beginnt als Dorfbewohner. Wählen die Werwölfe ihn als Opfer, stirbt er nicht, sondern wird selbst zum Werwolf und spielt ab dann für die Wölfe. Er erfährt es in seinem nächsten Zug.'),
+
+    // ---------- werwolf ----------
+    R('wolfsjunges', 'Wolfsjunges', 'werwolf', 'werwolf', -8, 2, 1,
+      'Ein Werwolf – stirbt es, töten die Wölfe in der nächsten Nacht zwei Opfer.',
+      'Das Wolfsjunge ist ein Werwolf und stimmt nachts mit ab. Stirbt es, sind die anderen Werwölfe so wütend, dass sie in der folgenden Nacht zwei Opfer töten.'),
+    R('urwolf', 'Urwolf', 'werwolf', 'werwolf', -9, 2, 1,
+      'Ein Werwolf, der einmal im Spiel das Opfer infizieren kann.',
+      'Der Urwolf ist ein Werwolf. Einmal pro Spiel kann er entscheiden, das Opfer der Werwölfe nicht zu töten, sondern zu infizieren: Es überlebt und wird heimlich zum Werwolf. Die Entscheidung gilt für das endgültige Opfer der Nacht.'),
+    R('grosserwolf', 'Großer böser Wolf', 'werwolf', 'werwolf', -9, 2, 1,
+      'Tötet ein zusätzliches Opfer, solange kein Wolf gestorben ist.',
+      'Der Große böse Wolf ist ein Werwolf. Solange noch kein Werwolf gestorben ist, darf er jede Nacht zusätzlich zum gemeinsamen Opfer ein eigenes Opfer töten.'),
+    R('wolfshund', 'Wolfshund', 'dorf', 'werwolf', -3, 2, 1,
+      'Entscheidet in der ersten Nacht, ob er zum Dorf oder zu den Wölfen gehört.',
+      'Der Wolfshund entscheidet in der ersten Nacht, auf welcher Seite er steht: Dorf oder Werwölfe. Wählt er die Werwölfe, jagt er ab sofort mit ihnen. Wählt er das Dorf, ist er ein einfacher Dorfbewohner.'),
+    R('wildeskind', 'Wildes Kind', 'dorf', 'werwolf', -1, 2, 1,
+      'Wählt ein Vorbild – stirbt es, wird das Kind zum Werwolf.',
+      'Das Wilde Kind wählt in der ersten Nacht einen anderen Spieler als Vorbild. Solange das Vorbild lebt, gehört das Kind zum Dorf. Stirbt das Vorbild, wird das Kind zum Werwolf und jagt ab dann mit den Wölfen.'),
+
+    // ---------- solo ----------
+    R('weisserwolf', 'Weißer Werwolf', 'solo', 'solo', -6, 1, 1,
+      'Jagt mit den Werwölfen, will aber als Einziger übrig bleiben.',
+      'Der Weiße Werwolf gilt für die Werwölfe als einer von ihnen und stimmt nachts mit ab. Jede zweite Nacht darf er zusätzlich heimlich einen Werwolf töten. Er gewinnt nur, wenn er als Einziger übrig bleibt.'),
+    R('pyromane', 'Pyromane', 'solo', 'solo', -5, 1, 1,
+      'Übergießt Spieler mit Öl und zündet sie alle auf einmal an.',
+      'Der Pyromane übergießt jede Nacht einen Spieler mit Öl – oder er zündet alle bisher Übergossenen auf einmal an, die dann sterben. Er spielt allein und gewinnt, wenn er als Letzter übrig bleibt.'),
+    R('rattenfaenger', 'Rattenfänger', 'solo', 'solo', -4, 1, 1,
+      'Verzaubert jede Nacht zwei Spieler mit seiner Flöte.',
+      'Der Rattenfänger verzaubert jede Nacht zwei Spieler. Die Verzauberten erfahren es und wissen, wer alles verzaubert ist. Er gewinnt sofort allein, sobald alle anderen lebenden Spieler verzaubert sind.'),
+    R('serienmoerder', 'Serienmörder', 'solo', 'solo', -6, 1, 1,
+      'Tötet jede Nacht einen Spieler und spielt gegen alle.',
+      'Der Serienmörder tötet jede Nacht einen Spieler seiner Wahl. Doktor und Leibwächter können sein Opfer beschützen. Er gewinnt, wenn er als Letzter übrig bleibt oder nur noch ein weiterer Spieler lebt.'),
+    R('engel', 'Engel', 'solo', 'solo', -2, 1, 1,
+      'Gewinnt, wenn er in der ersten Nacht oder bei der ersten Abstimmung stirbt.',
+      'Der Engel will so schnell wie möglich in den Himmel. Stirbt er in der ersten Nacht oder wird er bei der ersten Abstimmung hingerichtet, gewinnt er sofort allein. Überlebt er beides, wird er zu einem normalen Dorfbewohner und spielt für das Dorf.'),
+    R('gerber', 'Gerber', 'solo', 'solo', -2, 1, 1,
+      'Gewinnt, wenn er vom Dorf hingerichtet wird.',
+      'Der Gerber ist seines Lebens überdrüssig. Wird er vom Dorf hingerichtet, gewinnt er sofort allein. Stirbt er anders oder überlebt er das Spiel, hat er verloren – er zählt auch nicht zum Dorf.')
   ];
-  WW.ROLE_BY_ID = {};
-  WW.ROLES.forEach(function (x) { WW.ROLE_BY_ID[x.id] = x; });
-  if (typeof module !== 'undefined') module.exports = WW.ROLES;
+
+  var BY = {};
+  for (var i = 0; i < ROLES.length; i++) BY[ROLES[i].id] = ROLES[i];
+
+  root.WW.ROLES = ROLES;
+  root.WW.ROLE_BY_ID = BY;
+  if (typeof module !== 'undefined') module.exports = { ROLES: ROLES, ROLE_BY_ID: BY };
 })();
 
 </script>
-<script>/* dev/stubs/art.js */
-/* DEV STUB – throwaway placeholder graphics. Real file: src/art.js (art agent). */
+<script>/* src/art.js */
+/* Werwolf – Grafiken (WW.ART). Alle Zeichnungen sind eigene, handgeschriebene SVGs. */
 (function () {
   var root = typeof window !== 'undefined' ? window : globalThis;
-  var WW = root.WW = root.WW || {};
-  var LINE = 'fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"';
-  var SKIN = ['#f1c27d', '#e0ac69', '#c68642', '#8d5524', '#ffdbac'];
-  var BG = ['#7986cb', '#4db6ac', '#ffb74d', '#f06292', '#9575cd', '#4fc3f7', '#aed581', '#ff8a65'];
-  var HAIR = ['#3e2723', '#212121', '#795548', '#ffca28', '#d84315', '#9e9e9e'];
-  var ICON = {
-    back: '<path d="M15 5l-7 7 7 7"/>', close: '<path d="M6 6l12 12M18 6L6 18"/>',
-    plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12h14"/>',
-    check: '<path d="M5 12.5l4.5 4.5L19 7"/>', crown: '<path d="M4 18h16l1-10-5 4-4-7-4 7-5-4z"/>',
-    group: '<circle cx="9" cy="9" r="3"/><circle cx="16" cy="10" r="2.5"/><path d="M3 19c0-3 3-5 6-5s6 2 6 5M14 15c3 0 6 1.5 6 4"/>',
-    book: '<path d="M4 5h6a2 2 0 012 2v12a2 2 0 00-2-2H4zM20 5h-6a2 2 0 00-2 2v12a2 2 0 012-2h6z"/>',
-    timer: '<circle cx="12" cy="13" r="7"/><path d="M12 13V9M10 3h4"/>',
-    settings: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>',
-    speaker: '<path d="M4 9h4l5-4v14l-5-4H4zM16 9a4 4 0 010 6"/>', speakerOff: '<path d="M4 9h4l5-4v14l-5-4H4zM16 9l5 6M21 9l-5 6"/>',
-    heal: '<path d="M12 20s-7-4.5-7-10a4 4 0 017-2.5A4 4 0 0119 10c0 5.5-7 10-7 10z"/>',
-    poison: '<circle cx="12" cy="10" r="6"/><circle cx="10" cy="10" r="1"/><circle cx="14" cy="10" r="1"/><path d="M9 16v3h6v-3"/>',
-    skull: '<circle cx="12" cy="10" r="6"/><path d="M9 16v3h6v-3"/>', dice: '<rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1"/><circle cx="15" cy="15" r="1"/>',
-    play: '<path d="M8 5l11 7-11 7z"/>', pause: '<path d="M8 5v14M16 5v14"/>', reset: '<path d="M4 12a8 8 0 108-8H8M8 4L5 7l3 3"/>',
-    eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
-    oil: '<path d="M12 3s6 7 6 11a6 6 0 01-12 0c0-4 6-11 6-11z"/>', fire: '<path d="M12 3c3 4 6 6 6 11a6 6 0 01-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-3 0-5 1-8z"/>',
-    flute: '<path d="M4 20L20 4M8 14l1 1M11 11l1 1M14 8l1 1"/>'
-  };
-  WW.ART = {
-    avatarCount: 24,
-    role: function (id) {
-      var n = (id || '?').length;
-      return '<svg viewBox="0 0 100 100" ' + LINE + '><circle cx="50" cy="38" r="16"/><path d="M22 86c0-16 12-28 28-28s28 12 28 28"/>' +
-        (n % 3 === 0 ? '<path d="M30 20l8 8M70 20l-8 8"/>' : n % 3 === 1 ? '<path d="M34 22h32"/>' : '<circle cx="50" cy="38" r="5"/>') + '</svg>';
-    },
-    avatar: function (i) {
-      i = i || 0;
-      return '<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="' + BG[i % BG.length] + '"/>' +
-        '<path d="M20 100c0-20 14-32 30-32s30 12 30 32z" fill="' + ['#3949ab', '#00897b', '#6d4c41', '#c2185b'][i % 4] + '"/>' +
-        '<circle cx="50" cy="45" r="20" fill="' + SKIN[i % SKIN.length] + '"/>' +
-        '<path d="M30 42c0-14 10-20 20-20s20 6 20 20c-6-6-14-8-20-8s-14 2-20 8z" fill="' + HAIR[(i * 7) % HAIR.length] + '"/>' +
-        '<circle cx="43" cy="48" r="2" fill="#333"/><circle cx="57" cy="48" r="2" fill="#333"/></svg>';
-    },
-    scene: function (kind) {
-      var night = kind === 'night';
-      return '<svg viewBox="0 0 400 700" preserveAspectRatio="xMidYMax slice"><rect width="400" height="700" fill="' + (night ? '#1f2a5c' : '#8fd3f4') + '"/>' +
-        (night ? '<circle cx="300" cy="110" r="38" fill="#fff6d0"/><circle cx="60" cy="80" r="2" fill="#fff"/><circle cx="150" cy="150" r="2" fill="#fff"/><circle cx="220" cy="60" r="2" fill="#fff"/>'
-          : '<circle cx="310" cy="110" r="42" fill="#ffd54f"/><ellipse cx="110" cy="150" rx="50" ry="16" fill="#fff"/>') +
-        '<path d="M0 560l90-120 70 80 90-150 150 190v340H0z" fill="' + (night ? '#2f3b78' : '#7e8fb8') + '"/>' +
-        '<path d="M0 620c80-50 180-50 400-10v90H0z" fill="' + (night ? '#1a2350' : '#7cc576') + '"/></svg>';
-    },
-    icon: function (name) {
-      return '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + (ICON[name] || '<circle cx="12" cy="12" r="6"/>') + '</svg>';
+  root.WW = root.WW || {};
+
+  var NS = 'xmlns="http://www.w3.org/2000/svg"';
+
+  /* ------------------------------------------------------------------ */
+  /* Helfer                                                             */
+  /* ------------------------------------------------------------------ */
+  function p(d, extra) { return '<path d="' + d + '"' + (extra ? ' ' + extra : '') + '/>'; }
+  function c(x, y, r, extra) { return '<circle cx="' + x + '" cy="' + y + '" r="' + r + '"' + (extra ? ' ' + extra : '') + '/>'; }
+  function dot(x, y, r) { return c(x, y, r || 2.5, 'fill="currentColor" stroke="none"'); }
+  function e(x, y, rx, ry, extra) { return '<ellipse cx="' + x + '" cy="' + y + '" rx="' + rx + '" ry="' + ry + '"' + (extra ? ' ' + extra : '') + '/>'; }
+  function g(attrs, body) { return '<g ' + attrs + '>' + body + '</g>'; }
+  function r1(n) { return Math.round(n * 10) / 10; }
+
+  function lineSvg(body) {
+    return '<svg ' + NS + ' viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="3" ' +
+      'stroke-linecap="round" stroke-linejoin="round">' + body + '</svg>';
+  }
+
+  // Spirale (für das Seher-Auge)
+  function spiral(cx, cy, rMax, turns) {
+    var steps = Math.round(turns * 24), d = '';
+    for (var i = 0; i <= steps; i++) {
+      var t = i / steps, a = t * turns * Math.PI * 2, rr = 1 + t * (rMax - 1);
+      d += (i ? ' L' : 'M') + r1(cx + Math.cos(a) * rr) + ' ' + r1(cy + Math.sin(a) * rr);
     }
+    return d;
+  }
+
+  // Wolfskopf im Profil (Blick nach links) – wird mehrfach verwendet
+  var WOLF_PROFILE =
+    p('M12 48 L32 38 L42 28 L46 10 L58 24 L70 12 L72 32 Q86 44 84 64 L90 90') +   // Stirn, Ohren, Nacken
+    p('M12 48 Q11 55 18 56 L30 56') +                                              // Schnauze oben
+    p('M18 56 L20 62 Q30 64 38 62 Q46 72 58 76 L54 90') +                          // Unterkiefer, Hals
+    p('M26 56 L28 61 L31 56') +                                                    // Reißzahn
+    p('M30 56 Q36 54 40 58') +                                                     // Maulwinkel
+    p('M41 38 L52 35 L48 42 Z') +                                                  // Auge
+    p('M50 18 L54 28 M62 24 L66 18') +                                             // Ohr innen
+    p('M72 56 L80 60 M66 66 L76 72 M42 64 L46 70 L50 66') +                        // Fell
+    dot(12.5, 47.5, 2.8);
+
+  /* ------------------------------------------------------------------ */
+  /* Rollen-Icons                                                       */
+  /* ------------------------------------------------------------------ */
+  function bust(cx, cy, r, sw) { // Kopf + Schultern
+    return c(cx, cy, r) + p('M' + (cx - sw) + ' 94 Q' + (cx - sw) + ' ' + (cy + r + 6) + ' ' + cx + ' ' + (cy + r + 4) +
+      ' Q' + (cx + sw) + ' ' + (cy + r + 6) + ' ' + (cx + sw) + ' 94');
+  }
+  function face(cx, cy, s) { // zwei Augen + Lächeln
+    s = s || 1;
+    return dot(cx - 5 * s, cy, 2 * s) + dot(cx + 5 * s, cy, 2 * s) +
+      p('M' + (cx - 4 * s) + ' ' + (cy + 6 * s) + ' Q' + cx + ' ' + (cy + 9 * s) + ' ' + (cx + 4 * s) + ' ' + (cy + 6 * s));
+  }
+  function female(cx, top, s) { // weibliche Silhouette mit langem Haar
+    var hy = top + 14 * s, r = 11 * s;
+    return c(cx, hy, r) +
+      p('M' + r1(cx - 13 * s) + ' ' + r1(hy + 2 * s) + ' Q' + r1(cx - 15 * s) + ' ' + r1(hy - 16 * s) + ' ' + cx + ' ' + r1(hy - 15 * s) +
+        ' Q' + r1(cx + 15 * s) + ' ' + r1(hy - 16 * s) + ' ' + r1(cx + 13 * s) + ' ' + r1(hy + 2 * s) +
+        ' L' + r1(cx + 15 * s) + ' ' + r1(hy + 22 * s)) +
+      p('M' + r1(cx - 13 * s) + ' ' + r1(hy + 2 * s) + ' L' + r1(cx - 15 * s) + ' ' + r1(hy + 22 * s)) +
+      p('M' + r1(cx - 20 * s) + ' 94 Q' + r1(cx - 20 * s) + ' ' + r1(hy + 18 * s) + ' ' + cx + ' ' + r1(hy + 16 * s) +
+        ' Q' + r1(cx + 20 * s) + ' ' + r1(hy + 18 * s) + ' ' + r1(cx + 20 * s) + ' 94') +
+      p('M' + r1(cx - 6 * s) + ' ' + r1(hy + 17 * s) + ' Q' + cx + ' ' + r1(hy + 24 * s) + ' ' + r1(cx + 6 * s) + ' ' + r1(hy + 17 * s));
+  }
+  function male(cx, top, s) { // männliche Silhouette mit kurzem Haar
+    var hy = top + 13 * s, r = 11 * s;
+    return c(cx, hy, r) +
+      p('M' + r1(cx - 11 * s) + ' ' + r1(hy - 1 * s) + ' Q' + r1(cx - 10 * s) + ' ' + r1(hy - 13 * s) + ' ' + cx + ' ' + r1(hy - 12 * s) +
+        ' Q' + r1(cx + 11 * s) + ' ' + r1(hy - 13 * s) + ' ' + r1(cx + 11 * s) + ' ' + r1(hy - 1 * s) +
+        ' Q' + cx + ' ' + r1(hy - 6 * s) + ' ' + r1(cx - 11 * s) + ' ' + r1(hy - 1 * s)) +
+      p('M' + r1(cx - 17 * s) + ' 94 Q' + r1(cx - 17 * s) + ' ' + r1(hy + 16 * s) + ' ' + cx + ' ' + r1(hy + 15 * s) +
+        ' Q' + r1(cx + 17 * s) + ' ' + r1(hy + 16 * s) + ' ' + r1(cx + 17 * s) + ' 94') +
+      p('M' + r1(cx - 5 * s) + ' ' + r1(hy + 15 * s) + ' L' + cx + ' ' + r1(hy + 21 * s) + ' L' + r1(cx + 5 * s) + ' ' + r1(hy + 15 * s));
+  }
+
+  var ROLE = {
+    unbekannt:
+      c(50, 50, 42) +
+      p('M36 38 Q36 20 50 20 Q66 20 66 35 Q66 46 52 52 Q50 54 50 60 L50 64') +
+      dot(50, 76, 4),
+
+    dorfbewohner:
+      c(40, 44, 13) +
+      p('M20 36 Q40 28 60 36') +                                   // Hutkrempe
+      p('M28 34 Q30 18 40 18 Q50 18 52 34') +                      // Hutkrone
+      p('M30 28 Q40 25 50 28') +                                   // Hutband
+      face(40, 44, 0.8) +
+      p('M14 94 Q14 66 40 64 Q66 66 66 94') +                      // Schultern
+      p('M30 66 L32 94 M50 66 L48 94 M32 80 L48 80') +             // Latzhose
+      p('M80 94 L80 30') +                                         // Gabelstiel
+      p('M70 12 L70 24 Q70 30 80 30 Q90 30 90 24 L90 12 M80 12 L80 30') + // Zinken
+      p('M66 74 Q74 70 80 72'),                                    // Hand am Stiel
+
+    werwolf: WOLF_PROFILE,
+
+    seher:
+      p('M8 50 Q50 8 92 50 Q50 92 8 50 Z') +
+      c(50, 50, 18) +
+      p(spiral(50, 50, 14, 2.6), 'stroke-width="2.5"') +
+      p('M50 21 L50 11 M32 25 L27 17 M68 25 L73 17 M17 34 L11 28 M83 34 L89 28') +
+      p('M84 74 L84 86 M78 80 L90 80 M14 72 L14 80 M10 76 L18 76', 'stroke-width="2.5"'),
+
+    hexe:
+      e(50, 76, 40, 10) +
+      p('M28 72 Q36 56 40 38 Q44 18 60 12 Q70 9 76 18 Q66 18 62 28 Q60 50 72 72') +
+      p('M31 64 Q50 70 69 64') +
+      '<rect x="44" y="60" width="12" height="11" rx="1.5"/>' +
+      p('M16 26 L18 32 L24 34 L18 36 L16 42 L14 36 L8 34 L14 32 Z', 'stroke-width="2.5"') +
+      p('M84 38 L85 42 L89 43 L85 44 L84 48 L83 44 L79 43 L83 42 Z', 'stroke-width="2"'),
+
+    doktor:
+      c(50, 52, 16) +
+      p('M32 42 L34 18 L66 18 L68 42 Q50 36 32 42 Z') +
+      p('M50 22 L50 34 M44 28 L56 28', 'stroke-width="3.5"') +
+      face(50, 53, 0.9) +
+      p('M18 94 Q18 74 50 72 Q82 74 82 94') +
+      p('M40 73 L50 84 L60 73') +
+      p('M36 74 Q30 88 42 90 Q50 90 50 84') + c(62, 86, 4),
+
+    jaeger:
+      p('M12 56 Q50 44 88 56 Q50 64 12 56 Z') +
+      p('M28 52 Q28 30 50 28 Q72 30 72 52') +
+      p('M42 30 L50 37 L58 30') +
+      p('M29 46 Q50 40 71 46') +
+      p('M68 44 Q84 30 90 12 Q78 22 70 38') +
+      p('M10 78 L60 78 M10 74 L10 78 M50 74 L50 78') +             // Lauf
+      p('M58 73 L58 83 L72 84 L92 94 L94 84 L72 73 Z') +           // Schaft
+      p('M62 83 Q64 90 70 85'),
+
+    amor:
+      p('M50 80 C20 60 16 36 32 30 C42 26 50 34 50 42 C50 34 58 26 68 30 C84 36 80 60 50 80 Z') +
+      p('M10 88 L86 16') +
+      p('M86 16 L74 17 M86 16 L85 28') +
+      p('M10 88 L8 78 M10 88 L20 90 M16 82 L14 72 M16 82 L26 84'),
+
+    raecher:
+      c(50, 50, 43) +
+      c(50, 50, 37, 'stroke-width="2"') +
+      p('M30 62 Q30 32 50 32 Q70 32 70 62') +
+      p('M27 62 L73 62') +
+      p('M50 32 L50 62') +
+      p('M50 62 L50 74') +
+      p('M32 48 Q18 46 18 26 Q24 38 33 40') +
+      p('M68 48 Q82 46 82 26 Q76 38 67 40') +
+      dot(38, 57, 2) + dot(62, 57, 2) + dot(50, 10, 2) + dot(50, 90, 2) + dot(10, 50, 2) + dot(90, 50, 2),
+
+    seherlehrling:
+      p('M26 30 Q50 6 74 30 Q50 54 26 30 Z') +
+      c(50, 30, 9) + dot(50, 30, 3.5) +
+      p('M50 84 Q32 76 12 82 L12 58 Q32 52 50 60 Z') +
+      p('M50 84 Q68 76 88 82 L88 58 Q68 52 50 60 Z') +
+      p('M20 64 Q30 61 42 64 M20 72 Q30 69 42 72 M58 64 Q70 61 80 64 M58 72 Q70 69 80 72', 'stroke-width="2"'),
+
+    pazifist:
+      c(50, 50, 38) +
+      p('M50 12 L50 88 M50 50 L23 77 M50 50 L77 77'),
+
+    priester:
+      bust(38, 36, 13, 26) +
+      '<rect x="34" y="53" width="8" height="6" rx="1"/>' +
+      p('M38 66 L38 86 M31 73 L45 73') +
+      p('M30 26 Q38 20 46 26') +
+      p('M78 46 L78 38 L86 38 L86 46 Q94 52 94 62 Q94 72 82 72 Q70 72 70 62 Q70 52 78 46 Z') +
+      p('M76 38 L88 38') +
+      p('M82 52 L82 64 M77 58 L87 58', 'stroke-width="2.5"') +
+      p('M82 14 Q77 22 82 26 Q87 22 82 14 Z', 'stroke-width="2.5"'),
+
+    dorfmaedchen:
+      p('M62 8 L62 92') +
+      p('M70 8 Q66 30 70 50 Q74 70 70 92 M80 8 Q76 30 80 50 Q84 70 80 92 M90 8 Q86 30 90 50 Q94 70 90 92', 'stroke-width="2.5"') +
+      p('M62 28 A22 22 0 0 0 62 72') +
+      p('M62 24 Q36 20 36 48') +
+      p('M40 54 Q30 62 36 70 Q42 76 34 84 Q30 88 34 92') +
+      p('M37 62 L42 64 M36 74 L41 76') +
+      dot(52, 46, 3) + p('M47 40 Q52 37 57 40') +
+      p('M58 58 Q55 62 60 62') +
+      p('M64 60 Q70 60 70 64 Q70 68 64 68 M64 68 Q70 68 70 72 Q70 76 64 76'),
+
+    dorfdepp:
+      p('M24 64 Q50 72 76 64 L76 56 Q50 64 24 56 Z') +
+      p('M24 56 Q20 34 8 28 Q28 26 40 52') +
+      p('M40 52 Q44 26 50 10 Q56 26 60 52') +
+      p('M60 52 Q72 26 92 28 Q80 34 76 56') +
+      c(8, 32, 4) + c(50, 8, 4) + c(92, 32, 4) +
+      p('M32 70 Q50 100 68 70') +
+      dot(42, 78, 2) + dot(58, 78, 2) + p('M43 86 Q50 91 57 86'),
+
+    alte:
+      c(42, 24, 11) + c(31, 17, 5) +
+      p('M53 22 L57 27 L53 28') +                                  // Nase
+      p('M46 22 L50 22', 'stroke-width="2"') +
+      p('M36 35 Q22 46 24 66') +                                   // krummer Rücken
+      p('M48 35 Q52 44 50 56') +
+      p('M24 66 L18 92 L60 92 L50 56') +                           // Rock
+      p('M46 42 Q56 50 66 50') +                                   // Arm
+      p('M68 46 L68 92 M68 46 Q68 38 74 38 Q80 38 80 44') +        // Stock
+      p('M30 76 L52 76', 'stroke-width="2"'),
+
+    suendenbock:
+      p('M36 40 Q36 30 50 30 Q64 30 64 40 L60 64 Q56 76 50 76 Q44 76 40 64 Z') +
+      p('M42 32 Q34 12 18 12 Q30 18 36 34') +
+      p('M58 32 Q66 12 82 12 Q70 18 64 34') +
+      p('M36 42 Q22 40 12 48 Q24 54 38 50') +
+      p('M64 42 Q78 40 88 48 Q76 54 62 50') +
+      p('M40 46 L46 47 M54 47 L60 46') +
+      dot(46, 68, 1.8) + dot(54, 68, 1.8) +
+      p('M44 76 Q46 88 50 94 Q54 88 56 76'),
+
+    leibwaechter:
+      p('M50 8 L86 20 Q86 66 50 92 Q14 66 14 20 Z') +
+      p('M50 16 L78 26 Q78 62 50 83 Q22 62 22 26 Z', 'stroke-width="2"') +
+      c(50, 40, 8) +
+      p('M35 66 Q35 52 50 52 Q65 52 65 66'),
+
+    baerenfuehrer:
+      c(27, 30, 10) + c(73, 30, 10) + c(27, 30, 4) + c(73, 30, 4) +
+      p('M32 22 Q50 14 68 22 Q82 34 80 54 Q78 80 50 82 Q22 80 20 54 Q18 34 32 22') +
+      e(50, 62, 14, 11) +
+      p('M45 56 Q50 53 55 56 Q53 61 50 61 Q47 61 45 56 Z', 'fill="currentColor"') +
+      p('M50 61 L50 66 M44 68 Q50 72 56 68') +
+      dot(38, 46, 3) + dot(62, 46, 3) +
+      p('M28 86 Q50 96 72 86') + c(50, 92, 3),
+
+    ritter:
+      p('M18 80 L18 36 Q18 14 40 14 Q62 14 62 36 L62 80 Z') +
+      p('M24 40 L56 40 M24 47 L56 47') +
+      p('M40 52 L40 76') +
+      dot(30, 60, 1.8) + dot(30, 68, 1.8) + dot(50, 60, 1.8) + dot(50, 68, 1.8) +
+      p('M40 14 Q46 4 58 6') +
+      p('M77 18 L80 8 L83 18') +
+      p('M77 18 L77 68 M83 18 L83 30 L81 34 L83 38 L83 50 L81 54 L83 58 L83 68') +
+      p('M70 68 L90 68 M80 68 L80 84') + c(80, 89, 4) +
+      dot(79, 44, 1.5) + dot(80, 28, 1.3),
+
+    fuchs:
+      p('M50 84 L32 64 L14 56 L22 44 L20 12 L40 32 L60 32 L80 12 L78 44 L86 56 L68 64 Z') +
+      p('M26 22 L30 38 M74 22 L70 38', 'stroke-width="2.5"') +
+      p('M32 64 Q42 56 50 66 Q58 56 68 64') +
+      p('M32 46 L42 49 M68 46 L58 49') +
+      dot(50, 81, 3) +
+      p('M22 44 L30 50 M78 44 L70 50', 'stroke-width="2"'),
+
+    schwestern: female(28, 22, 1) + female(72, 22, 1),
+
+    brueder: male(20, 34, 0.78) + male(80, 34, 0.78) + male(50, 20, 0.95),
+
+    magd:
+      p('M30 52 Q26 22 50 22 Q74 22 70 52') +
+      p('M30 52 Q26 48 28 44 Q24 40 28 36 Q26 30 32 28 Q32 22 38 22 Q42 16 50 18 Q58 16 62 22 Q68 22 68 28 Q74 30 72 36 Q76 40 72 44 Q74 48 70 52') +
+      c(50, 50, 14) +
+      face(50, 50, 0.8) +
+      p('M38 60 Q50 68 62 60') +
+      p('M50 64 L44 70 L44 64 M50 64 L56 70 L56 64') +
+      p('M16 94 Q16 74 50 72 Q84 74 84 94') +
+      p('M38 76 L38 94 M62 76 L62 94 M38 82 L62 82'),
+
+    prinz:
+      p('M18 70 L12 30 L34 48 L50 18 L66 48 L88 30 L82 70 Z') +
+      p('M18 70 L82 70 L82 84 L18 84 Z') +
+      c(12, 26, 4) + c(50, 14, 4) + c(88, 26, 4) +
+      p('M50 72 L55 77 L50 82 L45 77 Z') + dot(32, 77, 2.5) + dot(68, 77, 2.5),
+
+    richter:
+      g('transform="rotate(-35 44 34)"',
+        '<rect x="22" y="22" width="44" height="22" rx="4"/>' +
+        p('M30 22 L30 44 M58 22 L58 44') +
+        p('M44 44 L44 86')) +
+      p('M24 88 L76 88 L72 78 L28 78 Z') +
+      p('M70 50 L78 44 M74 58 L84 56 M66 42 L68 34', 'stroke-width="2.5"'),
+
+    lykanthrop:
+      g('stroke-dasharray="5 6" stroke-width="2.5"',
+        p('M58 40 L62 10 L72 24 L82 12 L84 32 L97 42 Q98 50 90 51 L80 53 Q76 66 88 94') +
+        p('M58 40 Q54 52 60 62') + p('M70 34 L78 32 L75 37 Z')) +
+      bust(36, 46, 14, 26) +
+      face(36, 46, 0.9),
+
+    verfluchter:
+      bust(46, 46, 16, 28) +
+      dot(40, 48, 2) + dot(52, 48, 2) +
+      p('M40 58 Q46 54 52 58') +
+      p('M43 33 A5 5 0 1 0 50 38 A4 4 0 0 1 43 33 Z', 'stroke-width="2"') +
+      p('M78 10 A14 14 0 1 0 92 30 A11 11 0 0 1 78 10 Z') +
+      p('M24 30 Q18 24 22 18 M70 46 Q78 48 80 56', 'stroke-width="2"'),
+
+    wolfsjunges:
+      p('M24 58 Q24 32 50 32 Q76 32 76 58 Q76 82 50 84 Q24 82 24 58 Z') +
+      p('M30 40 L22 14 L44 32 M70 40 L78 14 L56 32') +
+      p('M28 24 L34 34 M72 24 L66 34', 'stroke-width="2"') +
+      c(39, 52, 5) + c(61, 52, 5) + dot(40, 53, 2.5) + dot(62, 53, 2.5) +
+      p('M42 66 Q50 60 58 66 Q56 74 50 74 Q44 74 42 66') +
+      dot(50, 65, 2.5) +
+      p('M24 60 L14 64 L24 68 M76 60 L86 64 L76 68'),
+
+    urwolf:
+      g('transform="translate(-2 4) scale(0.92)"', WOLF_PROFILE) +
+      p('M40 26 L48 42 M44 24 L52 40', 'stroke-width="2"') +    // Narben
+      p('M26 70 Q20 80 26 84 Q32 80 26 70 Z') +                // Tropfen
+      p('M14 82 Q12 88 14 90 Q16 88 14 82 Z', 'stroke-width="2"'),
+
+    grosserwolf:
+      p('M30 62 Q20 56 16 44 L14 30 L22 6 L40 22 L60 22 L78 6 L86 30 L84 44 Q80 56 70 62') +
+      p('M30 62 L70 62') +
+      p('M34 62 L38 72 L42 62 M58 62 L62 72 L66 62') +
+      p('M30 62 Q34 92 50 92 Q66 92 70 62') +
+      p('M40 86 L42 78 L45 87 M55 87 L58 78 L60 86', 'stroke-width="2.5"') +
+      p('M28 34 L42 40 L36 44 Z M72 34 L58 40 L64 44 Z') +
+      p('M45 50 Q50 47 55 50 Q53 55 50 55 Q47 55 45 50 Z', 'fill="currentColor"') +
+      p('M22 14 L30 24 M78 14 L70 24', 'stroke-width="2"'),
+
+    wolfshund:
+      p('M30 30 L24 8 L42 22') +                                  // spitzes Ohr
+      p('M60 22 Q80 16 84 26 Q86 40 76 50') +                     // Schlappohr
+      p('M30 30 Q20 44 26 60 Q32 72 50 74 Q68 72 72 58 Q74 44 70 32 Q60 20 42 22') +
+      p('M40 58 Q50 52 60 58 Q58 66 50 66 Q42 66 40 58') +
+      dot(50, 57, 3) +
+      dot(39, 44, 3) + dot(61, 44, 3) +
+      p('M26 74 Q50 88 74 74 L74 82 Q50 96 26 82 Z') +
+      c(50, 92, 4) +
+      p('M34 80 L34 82 M66 80 L66 82', 'stroke-width="2.5"'),
+
+    wildeskind:
+      c(50, 56, 20) +
+      p('M32 48 Q36 40 42 44 Q46 36 52 42 Q58 36 62 44 Q66 40 68 48', 'stroke-width="2.5"') +
+      face(50, 58, 0.9) +
+      dot(40, 64, 1.2) + dot(60, 64, 1.2) +
+      p('M28 96 Q28 80 50 78') + p('M72 96 Q72 80 50 78') +
+      // Blätterkrone
+      p('M30 36 Q20 28 22 16 Q32 22 30 36 Z') +
+      p('M40 32 Q34 20 40 10 Q46 20 40 32 Z') +
+      p('M60 32 Q54 20 60 10 Q66 20 60 32 Z') +
+      p('M70 36 Q68 22 78 16 Q80 28 70 36 Z') +
+      p('M50 30 Q46 20 50 12 Q54 20 50 30 Z') +
+      p('M26 40 Q50 28 74 40'),
+
+    weisserwolf:
+      e(58, 10, 16, 4.5) +
+      g('transform="translate(4 12) scale(0.86)"', WOLF_PROFILE) +
+      p('M60 46 L62 51 L67 52 L63 55 L64 60 L60 57 L56 60 L57 55 L53 52 L58 51 Z', 'stroke-width="2"'),
+
+    pyromane:
+      p('M50 6 Q72 22 66 38 Q62 46 50 46 Q38 46 34 38 Q30 26 42 16 Q42 28 48 30 Q46 18 50 6 Z') +
+      p('M50 44 Q42 40 46 32 Q50 36 52 30 Q58 38 50 44', 'stroke-width="2.5"') +
+      p('M34 46 L66 46 L60 58 L40 58 Z') +
+      p('M42 58 L46 94 L54 94 L58 58') +
+      p('M44 68 L56 74 M45 78 L55 84', 'stroke-width="2.5"') +
+      dot(24, 22, 1.8) + dot(78, 14, 1.8) + dot(80, 30, 1.4),
+
+    rattenfaenger:
+      g('transform="rotate(-28 42 30)"',
+        '<rect x="6" y="24" width="72" height="11" rx="5.5"/>' +
+        dot(34, 29.5, 2.2) + dot(44, 29.5, 2.2) + dot(54, 29.5, 2.2) + dot(64, 29.5, 2.2) +
+        p('M16 24 L16 35')) +
+      p('M80 12 L80 30 M80 12 L90 15', 'stroke-width="2.5"') + dot(77, 30, 3.5) +
+      p('M34 84 Q36 64 56 64 Q72 64 78 76 L90 80 L78 84 Q64 90 46 88 Q36 88 34 84 Z') +
+      c(64, 62, 5) +
+      dot(76, 74, 2) +
+      p('M34 84 Q16 88 14 76 Q12 66 22 66') +
+      p('M84 80 L94 76 M84 80 L94 84', 'stroke-width="2"') +
+      p('M48 88 L46 94 M62 88 L62 94', 'stroke-width="2.5"'),
+
+    serienmoerder:
+      p('M18 22 Q50 6 82 22 Q84 46 66 52 Q58 54 50 46 Q42 54 34 52 Q16 46 18 22 Z') +
+      p('M28 28 L42 32 L38 40 Q30 40 28 28 Z M72 28 L58 32 L62 40 Q70 40 72 28 Z') +
+      p('M50 16 L50 38', 'stroke-width="2"') +
+      p('M12 74 L56 66 L56 82 Q34 82 12 74 Z') +
+      p('M56 62 L56 86') +
+      p('M56 70 L86 70 Q92 74 86 78 L56 78') +
+      dot(66, 74, 1.6) + dot(76, 74, 1.6) +
+      p('M30 82 Q26 90 30 92 Q34 90 30 82 Z', 'fill="currentColor"'),
+
+    engel:
+      e(50, 12, 14, 4.5) +
+      c(50, 30, 9) +
+      p('M40 44 L30 92 L70 92 L60 44 Q50 40 40 44 Z') +
+      p('M40 48 Q20 26 6 34 Q14 44 10 54 Q20 56 18 66 Q30 62 38 58') +
+      p('M60 48 Q80 26 94 34 Q86 44 90 54 Q80 56 82 66 Q70 62 62 58') +
+      p('M16 42 Q26 44 34 50 M20 56 Q28 56 36 56 M84 42 Q74 44 66 50 M80 56 Q72 56 64 56', 'stroke-width="2"'),
+
+    gerber:
+      p('M28 14 Q50 22 72 14 L76 26 Q90 28 88 40 Q78 50 82 62 Q92 72 82 86 L66 80 Q50 90 34 80 L18 86 Q8 72 18 62 Q22 50 12 40 Q10 28 24 26 Z') +
+      p('M32 26 Q50 32 68 26 Q76 36 72 50 Q70 62 74 72 Q50 82 26 72 Q30 62 28 50 Q24 36 32 26 Z', 'stroke-dasharray="3 5" stroke-width="2"') +
+      dot(28, 14, 2.5) + dot(72, 14, 2.5) + dot(18, 86, 2.5) + dot(82, 86, 2.5)
   };
+
+  function role(id) {
+    return lineSvg(ROLE.hasOwnProperty(id) ? ROLE[id] : ROLE.unbekannt);
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Avatare                                                            */
+  /* ------------------------------------------------------------------ */
+  var SKIN = ['#f7d7c0', '#f1c39e', '#e0a878', '#c68a5c', '#9a6440', '#6e4428'];
+  var HAIR = { black: '#2b2230', brown: '#6b3f22', blond: '#f0c35a', red: '#c4512a', grey: '#b9b9c4',
+    pink: '#ef7fb0', blue: '#4a6fd8', auburn: '#8e3b2c', white: '#ececf2', purple: '#7a4fc0' };
+
+  // Avatar-Definitionen: [bg, skin, hairStyle, hairColor, shirt, accessories]
+  var AV = [
+    ['#7fc8f8', 2, 'short', 'brown', '#e9527e', ''],
+    ['#ffc857', 0, 'long', 'red', '#3f51b5', 'earrings'],
+    ['#b39ddb', 4, 'afro', 'black', '#ffb74d', ''],
+    ['#a5d6a7', 1, 'bun', 'blond', '#5c6bc0', 'glasses'],
+    ['#f48fb1', 3, 'bald', 'black', '#26a69a', 'beard'],
+    ['#80deea', 5, 'twobuns', 'black', '#ef5350', 'earrings'],
+    ['#ffab91', 0, 'spiky', 'blond', '#42a5f5', ''],
+    ['#ce93d8', 2, 'bob', 'purple', '#ffd54f', 'glasses'],
+    ['#9fa8da', 1, 'short', 'grey', '#8d6e63', 'beard glasses'],
+    ['#fff59d', 3, 'pony', 'auburn', '#7e57c2', ''],
+    ['#81c784', 4, 'beanie', 'black', '#ff7043', 'mustache'],
+    ['#f8bbd0', 0, 'long', 'blond', '#26c6da', 'flower'],
+    ['#90caf9', 5, 'mohawk', 'pink', '#66bb6a', 'earrings'],
+    ['#ffcc80', 1, 'curly', 'brown', '#ab47bc', ''],
+    ['#b2dfdb', 2, 'cap', 'black', '#ec407a', ''],
+    ['#e1bee7', 0, 'bun', 'white', '#5d4037', 'glasses earrings'],
+    ['#ffe082', 3, 'short', 'black', '#1e88e5', 'beard'],
+    ['#c5e1a5', 4, 'long', 'black', '#f06292', 'headband'],
+    ['#ef9a9a', 1, 'bob', 'blond', '#3949ab', ''],
+    ['#80cbc4', 5, 'bald', 'grey', '#fdd835', 'glasses mustache'],
+    ['#ffd180', 0, 'curly', 'red', '#00897b', 'glasses'],
+    ['#9fa8da', 2, 'pony', 'blue', '#ff8a65', 'earrings'],
+    ['#a5d6a7', 3, 'spiky', 'brown', '#7986cb', 'beard'],
+    ['#f48fb1', 4, 'twobuns', 'pink', '#4db6ac', 'glasses'],
+    ['#b39ddb', 1, 'hat', 'brown', '#8bc34a', 'mustache']
+  ];
+
+  function shade(hex, amt) { // amt -1..1 (dunkler/heller)
+    var n = parseInt(hex.slice(1), 16), rgb = [n >> 16, (n >> 8) & 255, n & 255];
+    for (var i = 0; i < 3; i++) {
+      rgb[i] = Math.round(amt < 0 ? rgb[i] * (1 + amt) : rgb[i] + (255 - rgb[i]) * amt);
+    }
+    return '#' + ((1 << 24) + (rgb[0] << 16) + (rgb[1] << 8) + rgb[2]).toString(16).slice(1);
+  }
+
+  function buildAvatar(def) {
+    var bg = def[0], skin = SKIN[def[1]], style = def[2], hair = HAIR[def[3]], shirt = def[4],
+      acc = ' ' + def[5] + ' ', ink = '#2a2238', skinDark = shade(skin, -0.15), hairDark = shade(hair, -0.2);
+    var back = '', front = '', extra = '';
+    function f(d, fill) { return '<path d="' + d + '" fill="' + fill + '"/>'; }
+    function fc(x, y, r, fill) { return '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + fill + '"/>'; }
+
+    // Haare hinter dem Kopf
+    if (style === 'long') back = f('M30 42 Q28 17 50 17 Q72 17 70 42 L73 76 Q62 80 50 76 Q38 80 27 76 Z', hair);
+    if (style === 'bob') back = f('M29 46 Q27 17 50 17 Q73 17 71 46 L72 60 Q66 62 60 58 L40 58 Q34 62 28 60 Z', hair);
+    if (style === 'afro') back = fc(50, 36, 27, hair) + fc(28, 46, 10, hair) + fc(72, 46, 10, hair);
+    if (style === 'curly') back = fc(34, 30, 9, hair) + fc(66, 30, 9, hair) + fc(31, 42, 7, hair) + fc(69, 42, 7, hair);
+    if (style === 'bun') back = fc(50, 14, 9, hair) + fc(50, 14, 4, hairDark);
+    if (style === 'twobuns') back = fc(31, 22, 9, hair) + fc(69, 22, 9, hair);
+    if (style === 'pony') back = f('M66 30 Q84 34 80 56 Q78 66 72 70 Q76 54 66 42 Z', hair);
+
+    // Haare vorne
+    var cap = 'M32 40 Q31 21 50 20 Q69 21 68 40 Q64 30 50 30 Q38 30 32 40 Z';
+    if (style === 'short' || style === 'pony' || style === 'bun' || style === 'twobuns') front = f(cap, hair);
+    if (style === 'long') front = f('M32 44 Q32 21 50 21 Q68 21 68 44 Q64 30 52 30 Q44 34 32 44 Z', hair);
+    if (style === 'bob') front = f('M32 40 Q32 21 50 21 Q68 21 68 40 L68 36 Q50 34 32 36 Z', hair);
+    if (style === 'curly') front = fc(38, 26, 8, hair) + fc(50, 22, 9, hair) + fc(62, 26, 8, hair) + fc(44, 30, 5, hair) + fc(57, 30, 5, hair);
+    if (style === 'afro') front = f('M33 38 Q38 26 50 27 Q62 26 67 38 Q60 32 50 33 Q40 32 33 38 Z', hairDark);
+    if (style === 'spiky') front = f('M32 40 L30 26 L37 30 L38 18 L45 26 L50 14 L55 26 L62 18 L63 30 L70 26 L68 40 Q60 31 50 31 Q40 31 32 40 Z', hair);
+    if (style === 'mohawk') front = f('M44 32 L42 12 Q50 4 58 12 L56 32 Q50 30 44 32 Z', hair) + f('M34 38 Q36 30 44 31 M56 31 Q64 30 66 38', 'none');
+    if (style === 'bald') front = f('M33 46 Q32 38 35 36 L36 46 Z M67 46 Q68 38 65 36 L64 46 Z', hair);
+    if (style === 'beanie') front = f('M31 38 Q31 16 50 16 Q69 16 69 38 Z', shade(shirt, -0.25)) +
+      '<rect x="29" y="34" width="42" height="8" rx="4" fill="' + shade(shirt, -0.4) + '"/>' + fc(50, 15, 5, '#ffffff');
+    if (style === 'cap') front = f(cap, hair) + f('M32 36 Q32 18 50 18 Q68 18 68 36 Z', '#3f51b5') +
+      f('M50 34 L80 36 Q82 40 76 40 L50 38 Z', '#303f9f') + fc(50, 19, 2, '#ffffff');
+    if (style === 'hat') front = f(cap, hair) + '<ellipse cx="50" cy="32" rx="28" ry="5" fill="#5d4037"/>' +
+      f('M36 32 L38 14 Q50 10 62 14 L64 32 Z', '#795548') + '<rect x="37" y="25" width="26" height="4" fill="#e9527e"/>';
+
+    // Accessoires
+    if (acc.indexOf(' beard ') >= 0) extra += f('M33 44 Q34 66 50 68 Q66 66 67 44 Q64 54 58 54 Q50 50 42 54 Q36 54 33 44 Z', hair === HAIR.grey ? HAIR.grey : hairDark);
+    if (acc.indexOf(' mustache ') >= 0) extra += f('M41 53 Q46 49 50 51 Q54 49 59 53 Q54 55 50 53 Q46 55 41 53 Z', hairDark);
+    if (acc.indexOf(' glasses ') >= 0) extra += '<g fill="none" stroke="' + ink + '" stroke-width="1.8"><circle cx="42.5" cy="43" r="6"/><circle cx="57.5" cy="43" r="6"/><path d="M48.5 43 L51.5 43 M36.5 42 L33 41 M63.5 42 L67 41"/></g>';
+    if (acc.indexOf(' earrings ') >= 0) extra += fc(32.5, 51, 2.3, '#ffd54f') + fc(67.5, 51, 2.3, '#ffd54f');
+    if (acc.indexOf(' flower ') >= 0) extra += fc(64, 24, 3.2, '#ff80ab') + fc(69, 26, 3.2, '#ff80ab') + fc(67, 21, 3.2, '#ff80ab') + fc(66.5, 24, 2, '#ffeb3b');
+    if (acc.indexOf(' headband ') >= 0) extra += f('M32 34 Q50 24 68 34 L68 38 Q50 28 32 38 Z', '#ffeb3b');
+
+    var smile = acc.indexOf(' mustache ') >= 0 ? 'M45 56 Q50 59 55 56' : 'M44 52 Q50 57.5 56 52';
+    return '<svg ' + NS + ' viewBox="0 0 100 100">' +
+      '<circle cx="50" cy="50" r="50" fill="' + bg + '"/>' +
+      '<circle cx="50" cy="50" r="50" fill="#ffffff" opacity="0.12" transform="translate(-14 -14)"/>' +
+      back +
+      // Körper
+      '<path d="M12 82.5 Q15 68 50 66 Q85 68 88 82.5 A50 50 0 0 1 12 82.5 Z" fill="' + shirt + '"/>' +
+      '<path d="M66 67 Q85 69 88 82.5 A50 50 0 0 1 74 94 Q76 78 66 67 Z" fill="' + shade(shirt, -0.15) + '"/>' +
+      '<rect x="43" y="54" width="14" height="14" fill="' + skinDark + '"/>' +
+      '<path d="M42 66 Q50 74 58 66 Z" fill="' + skinDark + '"/>' +
+      '<path d="M40 67 L50 76 L60 67" fill="none" stroke="' + shade(shirt, 0.35) + '" stroke-width="2.5" stroke-linejoin="round"/>' +
+      // Kopf
+      fc(32.5, 45, 4.5, skinDark) + fc(67.5, 45, 4.5, skinDark) +
+      '<ellipse cx="50" cy="42" rx="17.5" ry="19.5" fill="' + skin + '"/>' +
+      fc(41, 50, 3.5, '#ff8a80" opacity="0.35') + fc(59, 50, 3.5, '#ff8a80" opacity="0.35') +
+      fc(43, 44, 2.2, ink) + fc(57, 44, 2.2, ink) + fc(43.7, 43.2, 0.7, '#ffffff') + fc(57.7, 43.2, 0.7, '#ffffff') +
+      '<path d="' + smile + '" fill="none" stroke="' + ink + '" stroke-width="2" stroke-linecap="round"/>' +
+      front + extra +
+      '</svg>';
+  }
+
+  var AVATARS = AV.map(buildAvatar);
+  function avatar(i) {
+    i = Math.floor(Number(i) || 0);
+    var n = AVATARS.length;
+    return AVATARS[((i % n) + n) % n];
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Szenen                                                             */
+  /* ------------------------------------------------------------------ */
+  function rng(seed) {
+    var s = seed;
+    return function () { s = (s * 1103515245 + 12345) % 2147483648; return s / 2147483648; };
+  }
+
+  // Bergkette: Gipfel [x, y], Basis-y; liefert dunkle Fläche + helle Licht-Flanken
+  function range(peaks, base, dark, light, snow) {
+    var d = 'M-20 ' + base, i, out;
+    for (i = 0; i < peaks.length; i++) d += ' L' + peaks[i][0] + ' ' + peaks[i][1];
+    d += ' L420 ' + base + ' L420 700 L-20 700 Z';
+    out = '<path d="' + d + '" fill="' + dark + '"/>';
+    for (i = 0; i < peaks.length; i++) {
+      var pk = peaks[i], prev = peaks[i - 1] || [-20, base], h = base - pk[1];
+      if (h < 25) continue;
+      // Lichtflanke links des Gipfels mit Grat zur Mitte
+      var lx = prev[0] + (pk[0] - prev[0]) * 0.15, ly = prev[1] + (pk[1] - prev[1]) * 0.15;
+      out += '<path d="M' + pk[0] + ' ' + pk[1] + ' L' + r1(lx) + ' ' + r1(Math.max(ly, pk[1] + h * 0.85)) +
+        ' L' + (pk[0] - h * 0.12) + ' ' + r1(pk[1] + h * 0.55) + ' L' + (pk[0] + 2) + ' ' + r1(pk[1] + h * 0.35) + ' Z" fill="' + light + '"/>';
+      if (snow && h > 70) {
+        out += '<path d="M' + pk[0] + ' ' + pk[1] + ' L' + r1(pk[0] - h * 0.22) + ' ' + r1(pk[1] + h * 0.24) +
+          ' L' + r1(pk[0] - h * 0.08) + ' ' + r1(pk[1] + h * 0.2) + ' L' + pk[0] + ' ' + r1(pk[1] + h * 0.27) +
+          ' L' + r1(pk[0] + h * 0.08) + ' ' + r1(pk[1] + h * 0.19) + ' L' + r1(pk[0] + h * 0.2) + ' ' + r1(pk[1] + h * 0.22) + ' Z" fill="' + snow + '"/>';
+      }
+    }
+    return out;
+  }
+  function tree(x, y, h, fill) {
+    var w = h * 0.36;
+    return '<path d="M' + x + ' ' + (y - h) + ' L' + r1(x + w) + ' ' + y + ' L' + r1(x - w) + ' ' + y + ' Z" fill="' + fill + '"/>' +
+      '<path d="M' + x + ' ' + r1(y - h * 1.15) + ' L' + r1(x + w * 0.75) + ' ' + r1(y - h * 0.45) + ' L' + r1(x - w * 0.75) + ' ' + r1(y - h * 0.45) + ' Z" fill="' + fill + '"/>';
+  }
+  function landscape(col) {
+    var s = '';
+    s += range([[20, 520], [70, 470], [120, 505], [175, 455], [235, 500], [290, 462], [350, 498], [400, 470]], 560, col.m1, col.m1l, col.snow);
+    s += range([[-10, 540], [40, 505], [100, 545], [150, 512], [210, 552], [265, 520], [320, 548], [370, 515], [420, 540]], 590, col.m2, col.m2l, null);
+    s += '<path d="M-20 600 Q60 560 140 585 Q220 610 300 575 Q360 555 420 580 L420 700 L-20 700 Z" fill="' + col.h1 + '"/>';
+    s += '<path d="M-20 600 Q60 560 140 585 Q100 580 60 588 Q20 596 -20 610 Z" fill="' + col.h1l + '"/>';
+    s += '<path d="M220 600 Q300 575 360 555 Q330 575 300 585 Q260 598 220 600 Z" fill="' + col.h1l + '"/>';
+    s += tree(40, 590, 26, col.tree) + tree(62, 596, 20, col.tree) + tree(330, 576, 24, col.tree) + tree(352, 572, 30, col.tree) + tree(376, 578, 22, col.tree);
+    s += '<path d="M-20 640 Q80 605 190 630 Q290 652 420 615 L420 700 L-20 700 Z" fill="' + col.h2 + '"/>';
+    s += '<path d="M-20 640 Q80 605 190 630 Q120 622 70 628 Q20 634 -20 652 Z" fill="' + col.h2l + '"/>';
+    s += tree(250, 640, 28, col.tree2) + tree(274, 644, 20, col.tree2) + tree(150, 628, 18, col.tree2);
+    s += '<path d="M-20 680 Q120 645 260 670 Q340 682 420 660 L420 700 L-20 700 Z" fill="' + col.h3 + '"/>';
+    return s;
+  }
+
+  function sceneNight() {
+    var R = rng(7), stars = '', i, x, y, rr;
+    for (i = 0; i < 70; i++) {
+      x = r1(R() * 400); y = r1(R() * 470);
+      if (y > 240 && R() < 0.65) continue; // Mitte ruhig halten
+      rr = r1(0.6 + R() * 1.4);
+      stars += '<circle cx="' + x + '" cy="' + y + '" r="' + rr + '" fill="#ffffff" opacity="' + r1(0.35 + R() * 0.6) + '"/>';
+    }
+    var sparkle = [[60, 80, 6], [140, 170, 4.5], [215, 60, 5], [365, 220, 4], [30, 220, 3.5], [250, 150, 3.5]];
+    for (i = 0; i < sparkle.length; i++) {
+      var sx = sparkle[i][0], sy = sparkle[i][1], k = sparkle[i][2];
+      stars += '<path d="M' + sx + ' ' + (sy - k) + ' Q' + sx + ' ' + sy + ' ' + (sx + k) + ' ' + sy + ' Q' + sx + ' ' + sy + ' ' + sx + ' ' + (sy + k) +
+        ' Q' + sx + ' ' + sy + ' ' + (sx - k) + ' ' + sy + ' Q' + sx + ' ' + sy + ' ' + sx + ' ' + (sy - k) + ' Z" fill="#fff8d8"/>';
+    }
+    var moon =
+      '<circle cx="300" cy="110" r="78" fill="url(#wwNightGlow)"/>' +
+      '<circle cx="300" cy="110" r="42" fill="#f4efd4"/>' +
+      '<path d="M300 68 A42 42 0 0 1 300 152 A48 48 0 0 0 300 68 Z" fill="#ded6b2"/>' +
+      '<circle cx="284" cy="96" r="9" fill="#e2dab8"/><circle cx="284" cy="96" r="9" fill="none" stroke="#cfc6a0" stroke-width="1.5"/>' +
+      '<circle cx="312" cy="126" r="12" fill="#e2dab8"/><circle cx="312" cy="126" r="12" fill="none" stroke="#cfc6a0" stroke-width="1.5"/>' +
+      '<circle cx="318" cy="88" r="5" fill="#e2dab8"/><circle cx="286" cy="128" r="4" fill="#e2dab8"/><circle cx="300" cy="104" r="3" fill="#e2dab8"/>';
+    var col = { m1: '#33426f', m1l: '#4a5a8c', m2: '#26345c', m2l: '#344573', snow: '#8a98c4',
+      h1: '#1c3a35', h1l: '#24493f', h2: '#142c28', h2l: '#1b3a33', h3: '#0c1d1b', tree: '#11292a', tree2: '#0d211f' };
+    return '<svg ' + NS + ' viewBox="0 0 400 700" preserveAspectRatio="xMidYMax slice" width="100%" height="100%">' +
+      '<defs><linearGradient id="wwNightSky" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0" stop-color="#0a1238"/><stop offset="0.55" stop-color="#1c2a63"/><stop offset="1" stop-color="#3a4a88"/></linearGradient>' +
+      '<radialGradient id="wwNightGlow"><stop offset="0.5" stop-color="#fff6d0" stop-opacity="0.25"/><stop offset="1" stop-color="#fff6d0" stop-opacity="0"/></radialGradient></defs>' +
+      '<rect x="-200" y="-200" width="800" height="1100" fill="url(#wwNightSky)"/>' +
+      stars + moon + landscape(col) + '</svg>';
+  }
+
+  function cloud(x, y, s, fill, shadow) {
+    function cc(cx, cy, r, f) { return '<circle cx="' + r1(x + cx * s) + '" cy="' + r1(y + cy * s) + '" r="' + r1(r * s) + '" fill="' + f + '"/>'; }
+    return '<rect x="' + r1(x - 40 * s) + '" y="' + r1(y) + '" width="' + r1(88 * s) + '" height="' + r1(18 * s) + '" rx="' + r1(9 * s) + '" fill="' + shadow + '"/>' +
+      cc(-22, 4, 16, fill) + cc(4, -6, 22, fill) + cc(28, 4, 15, fill) +
+      '<rect x="' + r1(x - 40 * s) + '" y="' + r1(y) + '" width="' + r1(84 * s) + '" height="' + r1(14 * s) + '" rx="' + r1(7 * s) + '" fill="' + fill + '"/>';
+  }
+
+  function sceneDay() {
+    var rays = '', i;
+    for (i = 0; i < 12; i++) {
+      rays += '<path d="M-7 -58 L0 -80 L7 -58 Z" fill="#ffe27a" transform="rotate(' + (i * 30) + ')"/>';
+    }
+    var sun = '<g transform="translate(305 115)">' +
+      '<circle r="90" fill="url(#wwDayGlow)"/>' + rays +
+      '<circle r="46" fill="#ffd23f"/>' +
+      '<path d="M-46 0 A46 46 0 0 0 46 0 A46 38 0 0 1 -46 0 Z" fill="#f7bd2a"/>' +
+      '<circle cx="-15" cy="-16" r="10" fill="#ffe98f"/></g>';
+    var clouds = cloud(80, 120, 1.0, '#ffffff', '#dfe6f7') + cloud(200, 210, 0.75, '#ffffff', '#dfe6f7') + cloud(350, 245, 0.6, '#ffffff', '#dfe6f7') + cloud(40, 235, 0.5, '#ffffff', '#dfe6f7');
+    var col = { m1: '#8d9fd3', m1l: '#aab9e6', m2: '#7186c4', m2l: '#8e9fd6', snow: '#ffffff',
+      h1: '#6dbb5a', h1l: '#86cc6f', h2: '#4fa44a', h2l: '#63b75a', h3: '#3b8a3d', tree: '#3d8b45', tree2: '#2f7437' };
+    return '<svg ' + NS + ' viewBox="0 0 400 700" preserveAspectRatio="xMidYMax slice" width="100%" height="100%">' +
+      '<defs><linearGradient id="wwDaySky" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0" stop-color="#5aa8e6"/><stop offset="0.55" stop-color="#9cc3f0"/><stop offset="1" stop-color="#d4c8f0"/></linearGradient>' +
+      '<radialGradient id="wwDayGlow"><stop offset="0.45" stop-color="#fff4b0" stop-opacity="0.55"/><stop offset="1" stop-color="#fff4b0" stop-opacity="0"/></radialGradient></defs>' +
+      '<rect x="-200" y="-200" width="800" height="1100" fill="url(#wwDaySky)"/>' +
+      sun + clouds + landscape(col) + '</svg>';
+  }
+
+  function scene(kind) { return kind === 'day' ? sceneDay() : sceneNight(); }
+
+  /* ------------------------------------------------------------------ */
+  /* UI-Icons 24x24                                                     */
+  /* ------------------------------------------------------------------ */
+  function ui(body) {
+    return '<svg ' + NS + ' viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" ' +
+      'stroke-linecap="round" stroke-linejoin="round">' + body + '</svg>';
+  }
+  function gear() {
+    var d = '', n = 8, i, a, pts = [];
+    for (i = 0; i < n; i++) {
+      a = (i / n) * Math.PI * 2;
+      var w = Math.PI / n * 0.45;
+      pts.push([a - w * 1.6, 7], [a - w, 9.6], [a + w, 9.6], [a + w * 1.6, 7]);
+    }
+    for (i = 0; i < pts.length; i++) {
+      d += (i ? ' L' : 'M') + r1(12 + Math.cos(pts[i][0]) * pts[i][1]) + ' ' + r1(12 + Math.sin(pts[i][0]) * pts[i][1]);
+    }
+    return '<path d="' + d + ' Z"/><circle cx="12" cy="12" r="3"/>';
+  }
+  var F = 'fill="currentColor" stroke="none"';
+  var ICON = {
+    back: p('M15 5 L8 12 L15 19'),
+    close: p('M6 6 L18 18 M18 6 L6 18'),
+    plus: p('M12 5 L12 19 M5 12 L19 12'),
+    minus: p('M5 12 L19 12'),
+    group: c(9, 8, 3.2) + p('M3 20 Q3 14 9 14 Q15 14 15 20') + c(16.5, 9, 2.6) + p('M16 14 Q21 14 21 19'),
+    book: p('M3 5 Q8 3.5 12 6 Q16 3.5 21 5 L21 19 Q16 17.5 12 20 Q8 17.5 3 19 Z M12 6 L12 20'),
+    timer: c(12, 13.5, 7.5) + p('M12 13.5 L12 9.5 M9.5 3 L14.5 3 M12 3 L12 6 M18 7 L19.5 5.5'),
+    settings: gear(),
+    speaker: p('M4 9.5 L8 9.5 L13 5 L13 19 L8 14.5 L4 14.5 Z') + p('M16 9 Q18 12 16 15 M18.5 6.5 Q22.5 12 18.5 17.5'),
+    speakerOff: p('M4 9.5 L8 9.5 L13 5 L13 19 L8 14.5 L4 14.5 Z') + p('M16.5 9.5 L21.5 14.5 M21.5 9.5 L16.5 14.5'),
+    crown: p('M3.5 18 L2.5 7.5 L8 11.5 L12 4.5 L16 11.5 L21.5 7.5 L20.5 18 Z') + p('M3.5 20.5 L20.5 20.5'),
+    heal: '<path d="M12 21 C5 16 2 12.5 2 8.5 C2 5.5 4.3 3.5 7 3.5 C9.2 3.5 11 5 12 6.8 C13 5 14.8 3.5 17 3.5 C19.7 3.5 22 5.5 22 8.5 C22 12.5 19 16 12 21 Z" fill="#e8344e" stroke="none"/>' +
+      '<path d="M12 21 C19 16 22 12.5 22 8.5 C22 5.5 19.7 3.5 17 3.5 C14.8 3.5 13 5 12 6.8 Z" fill="#c21f3a" stroke="none"/>' +
+      '<path d="M5.5 8 Q6 5.8 8.2 5.5" stroke="#ffb3be" stroke-width="1.6"/>',
+    poison: '<path d="M12 2.5 C6.5 2.5 3.5 6 3.5 10.5 C3.5 13.5 5 15.3 7 16 L7 19.5 Q7 21 8.5 21 L15.5 21 Q17 21 17 19.5 L17 16 C19 15.3 20.5 13.5 20.5 10.5 C20.5 6 17.5 2.5 12 2.5 Z" fill="#ffffff" stroke="#2a2238" stroke-width="1.2"/>' +
+      '<ellipse cx="8.6" cy="11" rx="2.4" ry="2.7" fill="#2a2238" stroke="none"/><ellipse cx="15.4" cy="11" rx="2.4" ry="2.7" fill="#2a2238" stroke="none"/>' +
+      '<path d="M12 13.6 L11 16 L13 16 Z" fill="#2a2238" stroke="none"/>' +
+      '<path d="M10 21 L10 18.5 M12 21 L12 18.5 M14 21 L14 18.5" stroke="#2a2238" stroke-width="1.2"/>',
+    check: p('M5 12.5 L10 17.5 L19 7'),
+    dice: '<rect x="3.5" y="3.5" width="17" height="17" rx="3.5"/>' +
+      c(8.3, 8.3, 1.5, F) + c(15.7, 8.3, 1.5, F) + c(12, 12, 1.5, F) + c(8.3, 15.7, 1.5, F) + c(15.7, 15.7, 1.5, F),
+    play: p('M7 4.5 L19 12 L7 19.5 Z', F),
+    pause: '<rect x="6" y="4.5" width="4" height="15" rx="1.2" ' + F + '/><rect x="14" y="4.5" width="4" height="15" rx="1.2" ' + F + '/>',
+    reset: p('M4.6 9.4 A8 8 0 1 1 5.2 16.2') + p('M4 3.8 L4.6 9.4 L10 8.4'),
+    skull: p('M12 3 C6.8 3 4 6.3 4 10.5 C4 13.3 5.4 15 7.2 15.7 L7.2 19 Q7.2 20.5 8.7 20.5 L15.3 20.5 Q16.8 20.5 16.8 19 L16.8 15.7 C18.6 15 20 13.3 20 10.5 C20 6.3 17.2 3 12 3 Z') +
+      c(9, 11, 2, F) + c(15, 11, 2, F) + p('M10.5 20.5 L10.5 18 M13.5 20.5 L13.5 18'),
+    oil: p('M12 3 Q5.5 11 5.5 14.5 A6.5 6.5 0 0 0 18.5 14.5 Q18.5 11 12 3 Z') + p('M9 15 Q9 17.5 11.5 18', 'stroke-width="1.6"'),
+    fire: p('M12 2.5 Q19 8 18.5 14 Q18 20.5 12 21.5 Q6 20.5 5.5 14.5 Q5.3 10.5 8.5 8 Q8.5 11.5 10.5 12.5 Q10 7 12 2.5 Z') +
+      p('M12 21.5 Q9 20.5 9.5 17.5 Q10 15.5 12 14 Q14.5 16 14.5 18.5 Q14.3 20.8 12 21.5', 'stroke-width="1.6"'),
+    flute: g('transform="rotate(-40 12 12)"', '<rect x="1.5" y="10" width="21" height="4.4" rx="2.2"/>' +
+      c(10, 12.2, 0.9, F) + c(13.5, 12.2, 0.9, F) + c(17, 12.2, 0.9, F) + p('M5 10 L5 14.4', 'stroke-width="1.5"')),
+    eye: p('M2 12 Q12 2.5 22 12 Q12 21.5 2 12 Z') + c(12, 12, 3.5) + c(12, 12, 1.4, F)
+  };
+  function icon(name) {
+    return ICON.hasOwnProperty(name) ? ui(ICON[name]) : '';
+  }
+
+  var ART = {
+    role: role,
+    avatarCount: AVATARS.length,
+    avatar: avatar,
+    scene: scene,
+    icon: icon,
+    roleIds: Object.keys(ROLE),
+    iconNames: Object.keys(ICON)
+  };
+
+  root.WW.ART = ART;
+  if (typeof module !== 'undefined') module.exports = ART;
 })();
 
 </script>
-<script>/* dev/stubs/engine.js */
-/* DEV STUB – throwaway fake engine: emits one example of every step kind in sequence.
-   Real file: src/engine.js (engine agent). */
+<script>/* src/engine.js */
+/* Werwolf – Spiel-Engine (WW.Engine). Zustand ist reines JSON. */
 (function () {
   var root = typeof window !== 'undefined' ? window : globalThis;
-  var WW = root.WW = root.WW || {};
+  root.WW = root.WW || {};
+  if (!root.WW.ROLES && typeof require === 'function') {
+    try { var rr = require('./roles.js'); root.WW.ROLES = rr.ROLES; root.WW.ROLE_BY_ID = rr.ROLE_BY_ID; } catch (e) { /* ignore */ }
+  }
+  function ROLES() { return root.WW.ROLES; }
+  function BY(id) { return root.WW.ROLE_BY_ID[id]; }
+  function roleName(id) { var r = BY(id); return r ? r.name : id; }
+
   var DEFAULT_SETTINGS = {
-    revealOnDeath: true, tieRule: 'none', hauptmann: false, wolvesWinAtParity: true,
-    firstNightKill: true, discussionSeconds: 180, narration: true, sounds: true
+    revealOnDeath: true,
+    tieRule: 'none',
+    hauptmann: false,
+    wolvesWinAtParity: true,
+    firstNightKill: true,
+    discussionSeconds: 180,
+    narration: true,
+    sounds: true
   };
-  function sum(c) { var s = 0; for (var k in c) s += c[k] || 0; return s; }
-  function validateSetup(n, counts) {
-    var errors = [], v = n - sum(counts);
-    if (n < 3) errors.push('Mindestens 3 Spieler.');
-    if (v < 0) errors.push('Zu viele Rollen für ' + n + ' Spieler.');
-    var wolf = 0;
-    for (var k in counts) { var r = WW.ROLE_BY_ID[k]; if (r && (r.team === 'werwolf' || k === 'weisserwolf')) wolf += counts[k]; }
-    if (!wolf) errors.push('Es braucht mindestens einen Werwolf.');
-    return { ok: !errors.length, errors: errors, villagers: Math.max(0, v) };
+
+  var WOLF_ROLES = ['werwolf', 'wolfsjunges', 'urwolf', 'grosserwolf'];
+  var LETHAL_SOLO = ['weisserwolf', 'pyromane', 'serienmoerder'];
+
+  var C = {
+    wolves: 'Von den Werwölfen getötet',
+    hexe: 'Von der Hexe vergiftet',
+    jaeger: 'Vom Jäger erschossen',
+    lover: 'Aus Liebeskummer gestorben',
+    vote: 'Vom Dorf hingerichtet',
+    scape: 'Als Sündenbock hingerichtet',
+    raecher: 'Vom Rächer mit in den Tod gerissen',
+    holy: 'Durch Weihwasser gestorben',
+    priest: 'Vom eigenen Weihwasser gestraft',
+    ritter: 'An der rostigen Klinge des Ritters gestorben',
+    sm: 'Vom Serienmörder getötet',
+    fire: 'Verbrannt'
+  };
+
+  // ---------------------------------------------------------------- utils
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  function rnd(game) { // mulberry32, Zustand im Spiel (JSON)
+    var t = (game.rng = (game.rng + 0x6D2B79F5) | 0);
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   }
-  function randomRoles(n, opts) {
-    var c = { werwolf: Math.max(1, Math.round(n / 4)) };
-    var pool = (opts.pool || []).filter(function (id) { return id !== 'werwolf' && id !== 'dorfbewohner'; });
-    if (pool.length && sum(c) < n) c[pool[0]] = 1;
-    return c;
+  function pick(game, arr) { return arr[Math.floor(rnd(game) * arr.length)]; }
+  function shuffleWith(arr, r) {
+    for (var i = arr.length - 1; i > 0; i--) { var j = Math.floor(r() * (i + 1)); var t = arr[i]; arr[i] = arr[j]; arr[j] = t; }
+    return arr;
   }
-  function createGame(o) {
-    var ids = [];
-    for (var k in o.roleCounts) for (var i = 0; i < o.roleCounts[k]; i++) ids.push(k);
-    while (ids.length < o.players.length) ids.push('dorfbewohner');
+  function P(game, id) { for (var i = 0; i < game.players.length; i++) if (game.players[i].id === id) return game.players[i]; return null; }
+  function nm(game, id) { var p = P(game, id); return p ? p.name : '?'; }
+  function names(game, ids) { return ids.map(function (id) { return nm(game, id); }).join(', '); }
+  function living(game) { return game.players.filter(function (p) { return p.alive; }); }
+  function livingIds(game, exceptId) { return living(game).filter(function (p) { return p.id !== exceptId; }).map(function (p) { return p.id; }); }
+  function isWolfVoter(p) { return p.alive && (p.team === 'werwolf' || p.role === 'weisserwolf'); }
+  function smellsWolf(p) { return p.team === 'werwolf' || p.role === 'weisserwolf'; }
+  function hasPower(game, p) {
+    var r = BY(p.role);
+    if (game.powersLost && r && r.team === 'dorf' && (r.group === 'basis' || r.group === 'dorf') && p.role !== 'dorfbewohner') return false;
+    return true;
+  }
+  function displayRole(p) { return (p.role === 'verfluchter' && p.team === 'werwolf') ? 'werwolf' : p.role; }
+  function apparentRole(p) {
+    if (p.role === 'lykanthrop') return 'werwolf';
+    return displayRole(p);
+  }
+  function front(game, items) { game.queue = items.filter(Boolean).concat(game.queue); }
+  function log(game, s) {
+    var pre = game.phase === 'night' ? 'Nacht ' + game.nightNo + ': ' : (game.phase === 'day' ? 'Tag ' + game.dayNo + ': ' : '');
+    game.log.push(pre + s);
+  }
+  function uniq(arr) { var o = []; arr.forEach(function (x) { if (o.indexOf(x) < 0) o.push(x); }); return o; }
+
+  // ---------------------------------------------------------------- setup
+  function validateSetup(playerCount, roleCounts) {
+    var errors = [];
+    roleCounts = roleCounts || {};
+    var n = playerCount | 0;
+    if (n < 3) errors.push('Es werden mindestens 3 Spieler benötigt.');
+    var total = 0, wolves = 0;
+    Object.keys(roleCounts).forEach(function (id) {
+      var c = roleCounts[id] | 0;
+      if (id === 'dorfbewohner') return;
+      var r = BY(id);
+      if (!r) { errors.push('Unbekannte Rolle: ' + id + '.'); return; }
+      if (c < 0) { errors.push('Ungültige Anzahl für ' + r.name + '.'); return; }
+      if (c === 0) return;
+      if (c > r.max) errors.push('Zu viele ' + r.name + ' (höchstens ' + r.max + ').');
+      if (c % r.groupSize !== 0) errors.push(r.name + ' gibt es nur in Gruppen von ' + r.groupSize + '.');
+      total += c;
+      if (r.team === 'werwolf') wolves += c;
+    });
+    if (total > n) errors.push('Zu viele Rollen: ' + total + ' Rollen für ' + n + ' Spieler.');
+    if (wolves < 1) errors.push('Es wird mindestens ein Werwolf benötigt.');
+    return { ok: errors.length === 0, errors: errors, villagers: Math.max(0, n - total) };
+  }
+
+  function randomRoles(playerCount, opts) {
+    opts = opts || {};
+    var n = Math.max(3, playerCount | 0);
+    var mode = opts.mode === 'chaos' ? 'chaos' : 'balanced';
+    var rand = typeof opts.random === 'function' ? opts.random : Math.random;
+    var pool = (opts.pool && opts.pool.length ? opts.pool : ROLES().map(function (r) { return r.id; }))
+      .filter(function (id) { return BY(id) && id !== 'dorfbewohner'; });
+    pool = uniq(pool);
+    var counts = {}, used = 0, solos = 0;
+    var vp = BY('dorfbewohner').power;
+    function can(id) {
+      var r = BY(id), c = counts[id] || 0;
+      return c + r.groupSize <= r.max && used + r.groupSize <= n;
+    }
+    function add(id) { var r = BY(id); counts[id] = (counts[id] || 0) + r.groupSize; used += r.groupSize; if (r.team === 'solo') solos++; }
+    function power() {
+      var s = (n - used) * vp;
+      Object.keys(counts).forEach(function (id) { s += BY(id).power * counts[id]; });
+      return s;
+    }
+    var wolfIds = pool.filter(function (id) { return BY(id).team === 'werwolf'; });
+    if (!wolfIds.length) wolfIds = ['werwolf'];
+    function addWolf(preferSpecial) {
+      var specials = shuffleWith(wolfIds.filter(function (id) { return id !== 'werwolf' && can(id); }), rand);
+      if (specials.length && (preferSpecial || wolfIds.indexOf('werwolf') < 0)) { add(specials[0]); return true; }
+      if (can('werwolf')) { add('werwolf'); return true; }
+      return false;
+    }
+    if (mode === 'balanced') {
+      var W = Math.max(1, Math.round(n / 4));
+      if (W > n - 2) W = Math.max(1, n - 2);
+      for (var i = 0; i < W; i++) addWolf(rand() < 0.35);
+      var soloLimit = n < 9 ? 1 : 2;
+      var slots = n - used;
+      var wantSpecials = Math.max(1, Math.round(slots * (0.45 + rand() * 0.4)));
+      var cands = shuffleWith(pool.filter(function (id) { return BY(id).team !== 'werwolf'; }), rand);
+      var added = 0;
+      for (var pass = 0; pass < 2; pass++) {
+        for (var k = 0; k < cands.length && added < wantSpecials; k++) {
+          var id = cands[k], r = BY(id);
+          if ((counts[id] || 0) > 0 || !can(id)) continue;
+          if (r.team === 'solo' && solos >= soloLimit) continue;
+          var cur = power(), np = cur + r.groupSize * (r.power - vp);
+          if (Math.abs(np) < Math.abs(cur) || Math.abs(np) <= 3 || (pass === 1 && Math.abs(np) <= Math.abs(cur) + 1)) { add(id); added++; }
+        }
+      }
+      // Wenn das Dorf noch zu stark ist: einen Wolf dazu
+      if (power() > 6 && used < n && (n - used) >= 1) {
+        var wolvesNow = 0; Object.keys(counts).forEach(function (id) { if (BY(id).team === 'werwolf') wolvesNow += counts[id]; });
+        if (wolvesNow < Math.floor(n / 3)) addWolf(false);
+      }
+    } else {
+      var maxW = Math.max(1, Math.floor(n / 3));
+      var Wc = 1 + Math.floor(rand() * maxW);
+      for (var w = 0; w < Wc; w++) addWolf(rand() < 0.5);
+      var cands2 = shuffleWith(pool.filter(function (id) { return BY(id).team !== 'werwolf'; }), rand);
+      var p = 0.4 + rand() * 0.5;
+      cands2.forEach(function (id) { if (can(id) && rand() < p) add(id); });
+    }
+    return counts;
+  }
+
+  function createGame(opts) {
+    opts = opts || {};
+    var settings = {};
+    Object.keys(DEFAULT_SETTINGS).forEach(function (k) { settings[k] = DEFAULT_SETTINGS[k]; });
+    if (opts.settings) Object.keys(opts.settings).forEach(function (k) { settings[k] = opts.settings[k]; });
+    var plist = opts.players || [];
+    var rc = opts.roleCounts || {};
+    var v = validateSetup(plist.length, rc);
+    if (!v.ok) throw new Error(v.errors.join(' '));
+    var seed = (opts.seed != null ? opts.seed : Math.floor(Math.random() * 4294967296)) | 0;
+    var game = {
+      version: 1, settings: settings, rng: seed,
+      stepSeq: 0, cur: null, meta: null, queue: [{ t: 'nightStart' }],
+      phase: 'setup', nightNo: 0, dayNo: 0, night: null,
+      players: [], log: [],
+      captain: null, captainElected: false, engelOpen: true, powersLost: false,
+      wolfDied: false, wolfRoundsNext: 1, ritterPending: [], doubleVote: false,
+      instantWin: null, intro: null, votes: [], electVotes: [], suspicions: [],
+      over: false, winner: null
+    };
+    var roles = [];
+    Object.keys(rc).forEach(function (id) { if (id === 'dorfbewohner') return; for (var i = 0; i < (rc[id] | 0); i++) roles.push(id); });
+    while (roles.length < plist.length) roles.push('dorfbewohner');
+    shuffleWith(roles, function () { return rnd(game); });
+    // Optional (Tests/Debug): feste Rollen in Sitzreihenfolge
+    if (Array.isArray(opts.roles) && opts.roles.length === plist.length) roles = opts.roles.slice();
+    plist.forEach(function (pp, i) {
+      var role = roles[i];
+      game.players.push({
+        id: pp.id, name: pp.name, avatar: pp.avatar == null ? i : pp.avatar,
+        role: role, origRole: role, team: BY(role).team,
+        alive: true, revealed: false, cause: null, notes: [], introDone: false, roleChanged: false,
+        lover: null, enchantedBy: [], dousedBy: [], lives: role === 'alte' ? 1 : 0,
+        heal: true, poison: true, lastProtected: null, raecherTarget: null, model: null,
+        used: false, prinzUsed: false, noVote: false, foxLost: false, dogChosen: false
+      });
+    });
+    game.log.push('Spielbeginn mit ' + plist.length + ' Spielern.');
+    advance(game);
+    return game;
+  }
+
+  // ---------------------------------------------------------------- steps
+  function setCur(game, step, meta) {
+    step.id = ++game.stepSeq;
+    if (step.speak === undefined) step.speak = null;
+    if (step.sound === undefined) step.sound = null;
+    if (step.playerId != null && step.playerId === game.intro && (step.kind === 'choose' || step.kind === 'info')) {
+      var p = P(game, step.playerId);
+      var lines = introLines(game, p);
+      game.intro = null;
+      if (step.kind === 'choose') step.info = uniq(lines.concat(step.info || []));
+      else step.lines = uniq(lines.concat(step.lines || []));
+    }
+    game.cur = step;
+    game.meta = meta || { h: 'noop' };
+  }
+
+  function introLines(game, p) {
+    var lines = [];
+    if ((game.nightNo === 1 && !p.introDone) || p.roleChanged) {
+      lines.push('Du bist ' + roleName(displayRole(p)) + '.');
+      p.introDone = true; p.roleChanged = false;
+      if (p.role === 'schwestern' || p.role === 'brueder') {
+        var sib = game.players.filter(function (q) { return q.id !== p.id && q.role === p.role && q.origRole === p.role; }).map(function (q) { return q.id; });
+        if (sib.length) lines.push((p.role === 'schwestern' ? (sib.length === 1 ? 'Deine Schwester: ' : 'Deine Schwestern: ') : (sib.length === 1 ? 'Dein Bruder: ' : 'Deine Brüder: ')) + names(game, sib));
+      }
+    }
+    if (isWolfVoter(p)) lines.push(wolfLine(game, p));
+    lines = lines.concat(p.notes);
+    p.notes = [];
+    if (p.alive) p.enchantedBy.forEach(function (rfId) {
+      var ench = game.players.filter(function (q) { return q.alive && q.enchantedBy.indexOf(rfId) >= 0; }).map(function (q) { return q.id; });
+      lines.push('Du bist vom Rattenfänger verzaubert. Verzaubert sind: ' + names(game, ench) + '.');
+    });
+    return lines;
+  }
+  function wolfLine(game, p) {
+    var others = game.players.filter(function (q) { return q.id !== p.id && isWolfVoter(q); }).map(function (q) { return q.id; });
+    return others.length ? 'Die anderen Werwölfe: ' + names(game, others) : 'Du bist der einzige lebende Werwolf.';
+  }
+
+  function handoffStep(game, p, theme) {
+    return { kind: 'handoff', theme: theme, title: p.name, text: 'Gib das Gerät an ' + p.name + '.',
+      speak: 'Gib das Gerät an ' + p.name, playerId: p.id, button: 'Ich bin ' + p.name };
+  }
+
+  function chooseStep(p, o) {
     return {
-      players: o.players.map(function (p, i) { return { id: p.id, name: p.name, avatar: p.avatar, roleId: ids[i], alive: true, revealed: false }; }),
-      settings: Object.assign({}, DEFAULT_SETTINGS, o.settings || {}), idx: 0, answers: [],
-      log: ['Nacht 1: Die Werwölfe wählen ' + o.players[1].name + '.', 'Nacht 1: Die Hexe benutzt ihren Heiltrank.', 'Tag 1: Das Dorf richtet ' + o.players[2].name + ' hin.']
+      kind: 'choose', theme: o.theme || 'role', title: o.title || roleName(o.roleId || p.role),
+      text: o.text || '', playerId: p.id, roleId: o.roleId || p.role,
+      info: o.info || [], players: o.players || null, buttons: o.buttons || null,
+      votes: o.votes || null, confirmLabel: o.confirmLabel || 'Auswählen',
+      skipLabel: o.skipLabel || null
     };
   }
-  function script(g) {
-    var P = g.players, a = P[0], b = P[1], c = P[2], d = P[3] || P[0], ids = P.map(function (p) { return p.id; });
-    return [
-      { kind: 'phase', theme: 'night', title: '1. Nacht', text: 'Es ist Nacht. Alle schließen die Augen. Das Handy wird reihum weitergegeben.', speak: 'Es ist Nacht. Alle schließen die Augen.', sound: 'night', phase: 'night', number: 1, button: 'Bereit' },
-      { kind: 'handoff', theme: 'neutral', title: 'Weitergeben', text: '', playerId: a.id, button: 'Ich bin ' + a.name },
-      { kind: 'choose', theme: 'role', title: '1. Nacht', text: 'Du bist ein Werwolf. Wählt gemeinsam ein Opfer.', playerId: a.id, roleId: 'werwolf',
-        info: ['Die anderen Werwölfe: ' + d.name], players: { options: ids.slice(1), min: 1, max: 1, disabled: [d.id] }, buttons: null,
-        votes: [{ voterId: d.id, targetId: b.id }], confirmLabel: 'Umbringen', skipLabel: null },
-      { kind: 'info', theme: 'role', title: 'Seher', text: 'Das Ergebnis deiner Vision:', playerId: a.id, roleId: 'seher', lines: [c.name + ' ist ein Dorfbewohner.'], highlight: [c.id], button: 'Weiter' },
-      { kind: 'handoff', theme: 'neutral', title: 'Weitergeben', text: '', playerId: b.id, button: 'Ich bin ' + b.name },
-      { kind: 'choose', theme: 'role', title: '1. Nacht', text: 'Du bist die Hexe. Willst du einen Trank benutzen?', playerId: b.id, roleId: 'hexe', info: [],
-        players: null, buttons: [{ id: 'heal', label: 'Heiltrank', icon: 'heal', disabled: false }, { id: 'poison', label: 'Gift', icon: 'poison', disabled: true }],
-        votes: null, confirmLabel: 'Benutzen', skipLabel: 'Überspringen' },
-      { kind: 'choose', theme: 'role', title: '1. Nacht', text: 'Du bist Amor. Wähle zwei Spieler, die sich verlieben.', playerId: b.id, roleId: 'amor', info: [],
-        players: { options: ids, min: 2, max: 2, disabled: [] }, buttons: null, votes: null, confirmLabel: 'Verlieben', skipLabel: null },
-      { kind: 'phase', theme: 'day', title: '1. Tag', text: 'Die Sonne geht auf. Gib das Gerät an den Spielleiter: ' + a.name + '.', speak: 'Die Sonne geht auf. Alle wachen auf.', sound: 'morning', phase: 'day', number: 1, button: 'Bereit' },
-      { kind: 'deaths', theme: 'day', title: 'Morgenmeldung', text: 'Heute Nacht sind gestorben:', speak: b.name + ' und ' + c.name + ' sind gestorben.', sound: 'death',
-        deaths: [{ playerId: b.id, roleId: 'hexe', cause: 'Von den Werwölfen getötet' }, { playerId: c.id, roleId: null, cause: 'Aus Kummer gestorben' }], lines: ['Der Bär brummt!'], button: 'Weiter' },
-      { kind: 'discussion', theme: 'day', title: 'Diskussion', text: 'Diskutiert, wer ein Werwolf sein könnte.', speak: 'Ihr habt jetzt Zeit zu diskutieren.', seconds: g.settings.discussionSeconds, button: 'Zur Abstimmung' },
-      { kind: 'handoff', theme: 'neutral', title: 'Abstimmung', text: '', playerId: d.id, button: 'Ich bin ' + d.name },
-      { kind: 'choose', theme: 'role', title: 'Abstimmung', text: 'Wen soll das Dorf hinrichten?', playerId: d.id, roleId: null, info: [],
-        players: { options: [a.id, d.id], min: 1, max: 1, disabled: [d.id] }, buttons: null, votes: null, confirmLabel: 'Abstimmen', skipLabel: 'Enthaltung', sound: 'vote' },
-      { kind: 'info', theme: 'neutral', title: 'Ergebnis', text: 'Die Abstimmung ist beendet.', speak: 'Gleichstand. Niemand wird hingerichtet.', playerId: null, roleId: null, lines: ['Gleichstand.', 'Niemand wird hingerichtet.'], highlight: [], button: 'Weiter' },
-      { kind: 'gameOver', theme: 'day', title: 'Das Dorf gewinnt!', text: 'Alle Werwölfe sind besiegt.', speak: 'Das Dorf gewinnt!', sound: 'win', winnerTeam: 'dorf', winnerIds: [a.id, c.id], log: g.log }
-    ];
+  function popt(options, min, max, disabled) {
+    disabled = disabled || [];
+    var enabled = options.filter(function (id) { return disabled.indexOf(id) < 0; }).length;
+    max = Math.min(max, enabled); min = Math.min(min, max);
+    return { options: options, min: min, max: max, disabled: disabled };
   }
-  WW.Engine = {
+  function infoStep(game, p, roleId, lines, highlight, title) {
+    return { kind: 'info', theme: p ? 'role' : (game.phase === 'day' ? 'day' : 'night'),
+      title: title || (roleId ? roleName(roleId) : 'Info'), text: '',
+      playerId: p ? p.id : null, roleId: roleId || null, lines: lines, highlight: highlight || [], button: 'Weiter' };
+  }
+
+  // ------------------------------------------------------------ night actions
+  function nightActions(game, p) {
+    var n = game.night, acts = [], nn = game.nightNo;
+    function A(a, extra) { var it = { t: 'act', pid: p.id, a: a }; if (extra) Object.keys(extra).forEach(function (k) { it[k] = extra[k]; }); acts.push(it); }
+    if (p.role === 'wolfshund' && nn === 1 && !p.dogChosen) A('wolfshund');
+    if (isWolfVoter(p)) {
+      for (var r = 0; r < n.rounds; r++) A('wolfVote', { round: r });
+      if (p.role === 'urwolf' && !p.used && n.rounds > 0) A('urwolf');
+      if (p.role === 'grosserwolf' && !game.wolfDied && n.rounds > 0) A('grosserwolf');
+      if (p.role === 'weisserwolf' && nn % 2 === 0) A('weisserwolf');
+    }
+    if (hasPower(game, p)) {
+      switch (p.role) {
+        case 'seher': A('seher'); break;
+        case 'hexe': if (p.heal || p.poison) A('hexe'); break;
+        case 'doktor': A('doktor'); break;
+        case 'amor': if (nn === 1) A('amor'); break;
+        case 'raecher': A('raecher'); break;
+        case 'priester': if (!p.used) A('priester'); break;
+        case 'dorfmaedchen': A('dorfmaedchen'); break;
+        case 'leibwaechter': A('leibwaechter'); break;
+        case 'fuchs': if (!p.foxLost) A('fuchs'); break;
+        case 'richter': if (!p.used) A('richter'); break;
+        case 'wildeskind': if (nn === 1) A('wildeskind'); break;
+        case 'pyromane': A('pyromane'); break;
+        case 'rattenfaenger': A('rattenfaenger'); break;
+        case 'serienmoerder': A('serienmoerder'); break;
+      }
+    }
+    return acts;
+  }
+
+  // Jede Aktion: build(game, p, it) -> step | null ; done(game, p, it, resp, step)
+  var ACT = {};
+
+  ACT.decoy = {
+    build: function (game, p) {
+      var opts = livingIds(game, p.id);
+      if (!opts.length) return infoStep(game, p, displayRole(p), ['Für dich gibt es gerade nichts zu tun.']);
+      return chooseStep(p, { roleId: displayRole(p), text: 'Wen verdächtigst du am meisten?', players: popt(opts, 1, 1), confirmLabel: 'Auswählen' });
+    },
+    done: function (game, p, it, resp) { if (resp.targets) game.suspicions.push({ night: game.nightNo, voterId: p.id, targetId: resp.targets[0] }); }
+  };
+
+  ACT.wolfVote = {
+    build: function (game, p, it) {
+      var opts = living(game).filter(function (q) { return !smellsWolf(q); }).map(function (q) { return q.id; });
+      if (!opts.length) return null;
+      var text = 'Wähle einen Spieler aus, der umgebracht werden soll. Die anderen Werwölfe können deine Wahl sehen. Bei Stimmengleichheit wird ein zufälliges Opfer ausgewählt.';
+      if (game.night.rounds > 1) text = (it.round === 0 ? 'Das Wolfsjunge ist tot – heute Nacht tötet ihr zwei Opfer. Erstes Opfer: ' : 'Zweites Opfer: ') + text;
+      var wr = (WOLF_ROLES.indexOf(p.role) >= 0 || p.role === 'weisserwolf') ? p.role : 'werwolf';
+      return chooseStep(p, { roleId: wr, title: 'Werwolf', text: text, info: [wolfLine(game, p)], players: popt(opts, 1, 1),
+        votes: clone(game.night.wolfVotes[it.round]), confirmLabel: 'Umbringen' });
+    },
+    done: function (game, p, it, resp) {
+      var v = game.night.wolfVotes[it.round];
+      for (var i = v.length - 1; i >= 0; i--) if (v[i].voterId === p.id) v.splice(i, 1);
+      v.push({ voterId: p.id, targetId: resp.targets[0] });
+    }
+  };
+
+  ACT.urwolf = {
+    build: function (game, p) {
+      return chooseStep(p, { text: 'Möchtest du das Opfer der Werwölfe in dieser Nacht infizieren, statt es zu töten? Es überlebt und wird heimlich zum Werwolf. Das geht nur einmal pro Spiel.',
+        buttons: [{ id: 'infect', label: 'Infizieren', icon: 'check', disabled: false }], confirmLabel: 'Infizieren', skipLabel: 'Nicht infizieren' });
+    },
+    done: function (game, p, it, resp) { if (resp.button === 'infect') game.night.infects.push(p.id); }
+  };
+
+  ACT.grosserwolf = {
+    build: function (game, p) {
+      var opts = living(game).filter(function (q) { return !smellsWolf(q); }).map(function (q) { return q.id; });
+      if (!opts.length) return null;
+      return chooseStep(p, { text: 'Solange noch kein Werwolf gestorben ist, darfst du ein zusätzliches Opfer wählen.', players: popt(opts, 1, 1),
+        confirmLabel: 'Umbringen', skipLabel: 'Überspringen' });
+    },
+    done: function (game, p, it, resp) { if (resp.targets) game.night.gws.push({ by: p.id, target: resp.targets[0] }); }
+  };
+
+  ACT.weisserwolf = {
+    build: function (game, p) {
+      var opts = living(game).filter(function (q) { return q.id !== p.id && q.team === 'werwolf'; }).map(function (q) { return q.id; });
+      if (!opts.length) return null;
+      return chooseStep(p, { text: 'Du darfst in dieser Nacht heimlich einen Werwolf töten.', players: popt(opts, 1, 1),
+        confirmLabel: 'Umbringen', skipLabel: 'Überspringen' });
+    },
+    done: function (game, p, it, resp) { if (resp.targets) game.night.wws.push({ by: p.id, target: resp.targets[0] }); }
+  };
+
+  ACT.seher = {
+    build: function (game, p) {
+      var opts = livingIds(game, p.id); if (!opts.length) return null;
+      return chooseStep(p, { text: 'Wähle einen Spieler aus, dessen Rolle du sehen möchtest.', players: popt(opts, 1, 1), confirmLabel: 'Ansehen' });
+    },
+    done: function (game, p, it, resp) {
+      var t = P(game, resp.targets[0]); var ar = apparentRole(t);
+      log(game, p.name + ' (Seher) sieht sich ' + t.name + ' an: ' + roleName(ar) + '.');
+      front(game, [{ t: 'info', pid: p.id, roleId: 'seher', lines: [t.name + ' ist ' + roleName(ar) + '.'], highlight: [t.id], seenRole: ar }]);
+    }
+  };
+
+  ACT.hexe = {
+    build: function (game, p) {
+      var noVictim = game.night.rounds === 0;
+      return chooseStep(p, { text: 'Verwende das Gift, um einen Spieler umzubringen, oder den Heiltrank, um das Opfer der Werwölfe in dieser Nacht zu beschützen. Du hast beide Tränke nur einmal.',
+        buttons: [{ id: 'heal', label: 'Heiltrank', icon: 'heal', disabled: !p.heal || noVictim },
+                  { id: 'poison', label: 'Gift', icon: 'poison', disabled: !p.poison || livingIds(game, p.id).length === 0 }],
+        confirmLabel: 'Auswählen', skipLabel: 'Überspringen' });
+    },
+    done: function (game, p, it, resp) {
+      if (resp.button === 'heal') { p.heal = false; game.night.heals.push(p.id); log(game, p.name + ' (Hexe) benutzt den Heiltrank.'); }
+      else if (resp.button === 'poison') front(game, [{ t: 'act', pid: p.id, a: 'hexePoison' }]);
+    }
+  };
+  ACT.hexePoison = {
+    build: function (game, p) {
+      var opts = livingIds(game, p.id); if (!opts.length) return null;
+      return chooseStep(p, { text: 'Wähle einen Spieler aus, den du vergiften möchtest.', players: popt(opts, 1, 1), confirmLabel: 'Vergiften', skipLabel: 'Doch nicht' });
+    },
+    done: function (game, p, it, resp) {
+      if (resp.targets) { p.poison = false; game.night.poisons.push({ by: p.id, target: resp.targets[0] }); log(game, p.name + ' (Hexe) vergiftet ' + nm(game, resp.targets[0]) + '.'); }
+    }
+  };
+
+  ACT.doktor = {
+    build: function (game, p) {
+      var opts = livingIds(game, null);
+      var dis = p.lastProtected && opts.indexOf(p.lastProtected) >= 0 ? [p.lastProtected] : [];
+      return chooseStep(p, { text: 'Wähle einen Spieler aus, den du beschützen möchtest.', info: dis.length ? ['Du darfst ' + nm(game, dis[0]) + ' nicht zweimal hintereinander beschützen.'] : [],
+        players: popt(opts, 1, 1, dis), confirmLabel: 'Beschützen' });
+    },
+    done: function (game, p, it, resp) { p.lastProtected = resp.targets[0]; game.night.docs.push({ by: p.id, target: resp.targets[0] }); }
+  };
+
+  ACT.amor = {
+    build: function (game, p) {
+      var opts = livingIds(game, null); if (opts.length < 2) return null;
+      return chooseStep(p, { text: 'Wähle zwei Spieler aus, die sich unsterblich ineinander verlieben. Stirbt einer von ihnen, stirbt auch der andere.', players: popt(opts, 2, 2), confirmLabel: 'Verlieben' });
+    },
+    done: function (game, p, it, resp) {
+      var a = P(game, resp.targets[0]), b = P(game, resp.targets[1]);
+      a.lover = b.id; b.lover = a.id;
+      [[a, b], [b, a]].forEach(function (x) {
+        var mixed = (x[0].team === 'werwolf') !== (x[1].team === 'werwolf') || x[0].team === 'solo' || x[1].team === 'solo';
+        x[0].notes.push('Amor hat dich verliebt: Du liebst ' + x[1].name + '. Stirbt einer von euch, stirbt auch der andere.' +
+          (mixed ? ' Gehört ihr zu verschiedenen Seiten, gewinnt ihr nur gemeinsam als die letzten Überlebenden.' : ''));
+      });
+      log(game, 'Amor verliebt ' + a.name + ' und ' + b.name + '.');
+    }
+  };
+
+  ACT.raecher = {
+    build: function (game, p) {
+      var opts = livingIds(game, p.id); if (!opts.length) return null;
+      return chooseStep(p, { text: 'Wähle einen Spieler aus. Wenn du stirbst, nimmst du ihn mit in den Tod.',
+        info: p.raecherTarget && P(game, p.raecherTarget).alive ? ['Dein bisheriges Ziel: ' + nm(game, p.raecherTarget)] : [],
+        players: popt(opts, 1, 1), confirmLabel: 'Auswählen' });
+    },
+    done: function (game, p, it, resp) { p.raecherTarget = resp.targets[0]; }
+  };
+
+  ACT.priester = {
+    build: function (game, p) {
+      var opts = livingIds(game, p.id); if (!opts.length) return null;
+      return chooseStep(p, { text: 'Du kannst einmal im Spiel Weihwasser auf einen Spieler werfen. Ist er ein Werwolf, stirbt er – sonst stirbst du selbst.',
+        players: popt(opts, 1, 1), confirmLabel: 'Weihwasser werfen', skipLabel: 'Nicht jetzt' });
+    },
+    done: function (game, p, it, resp) { if (resp.targets) { p.used = true; game.night.priests.push({ by: p.id, target: resp.targets[0] }); } }
+  };
+
+  ACT.dorfmaedchen = {
+    build: function (game, p) {
+      return chooseStep(p, { text: 'Möchtest du heimlich blinzeln? Du siehst die bisherigen Stimmen der Werwölfe und erkennst einen Werwolf – aber mit 25 % Wahrscheinlichkeit erwischen sie dich.',
+        buttons: [{ id: 'peek', label: 'Blinzeln', icon: 'eye', disabled: false }], confirmLabel: 'Blinzeln', skipLabel: 'Weiterschlafen' });
+    },
+    done: function (game, p, it, resp) {
+      if (resp.button !== 'peek') return;
+      var lines = [], hl = [];
+      var votes = game.night.wolfVotes[0] || [];
+      if (votes.length) lines.push('Bisherige Stimmen der Werwölfe: ' + votes.map(function (v) { return nm(game, v.voterId) + ' → ' + nm(game, v.targetId); }).join(', '));
+      else lines.push('Die Werwölfe haben noch nicht abgestimmt.');
+      var wolves = game.players.filter(function (q) { return isWolfVoter(q) && q.id !== p.id; });
+      if (wolves.length) { var w = pick(game, wolves); lines.push('Du erkennst einen Werwolf: ' + w.name + '.'); hl.push(w.id); }
+      else lines.push('Du siehst keinen Werwolf.');
+      if (rnd(game) < 0.25) { game.night.girlsCaught.push(p.id); log(game, p.name + ' (Dorfmädchen) wird beim Blinzeln erwischt.'); }
+      front(game, [{ t: 'info', pid: p.id, roleId: 'dorfmaedchen', lines: lines, highlight: hl }]);
+    }
+  };
+
+  ACT.leibwaechter = {
+    build: function (game, p) {
+      var opts = livingIds(game, p.id); if (!opts.length) return null;
+      return chooseStep(p, { text: 'Wähle einen Spieler aus, den du beschützen möchtest. Greifen die Werwölfe ihn an, stirbst du an seiner Stelle.', players: popt(opts, 1, 1), confirmLabel: 'Beschützen' });
+    },
+    done: function (game, p, it, resp) { game.night.guards.push({ by: p.id, target: resp.targets[0] }); }
+  };
+
+  ACT.fuchs = {
+    build: function (game, p) {
+      var opts = livingIds(game, p.id); if (!opts.length) return null;
+      return chooseStep(p, { text: 'Wähle drei Spieler aus. Du erfährst, ob mindestens ein Werwolf unter ihnen ist. Ist keiner dabei, verlierst du deine Fähigkeit.', players: popt(opts, 3, 3), confirmLabel: 'Erschnüffeln' });
+    },
+    done: function (game, p, it, resp) {
+      var any = resp.targets.some(function (id) { return smellsWolf(P(game, id)); });
+      var lines = [any ? 'Unter ' + names(game, resp.targets) + ' ist mindestens ein Werwolf.' : 'Unter ' + names(game, resp.targets) + ' ist kein Werwolf. Du verlierst deine Fähigkeit.'];
+      if (!any) p.foxLost = true;
+      front(game, [{ t: 'info', pid: p.id, roleId: 'fuchs', lines: lines, highlight: resp.targets }]);
+    }
+  };
+
+  ACT.richter = {
+    build: function (game, p) {
+      return chooseStep(p, { text: 'Möchtest du, dass es morgen zwei Abstimmungen gibt? Das geht nur einmal pro Spiel.',
+        buttons: [{ id: 'double', label: 'Zwei Abstimmungen', icon: 'check', disabled: false }], confirmLabel: 'Festlegen', skipLabel: 'Nicht jetzt' });
+    },
+    done: function (game, p, it, resp) { if (resp.button === 'double') { p.used = true; game.doubleVote = true; log(game, p.name + ' (Richter) ordnet zwei Abstimmungen an.'); } }
+  };
+
+  ACT.wolfshund = {
+    build: function (game, p) {
+      return chooseStep(p, { text: 'Entscheide, zu wem du gehören möchtest: zum Dorf oder zu den Werwölfen.',
+        buttons: [{ id: 'dorf', label: 'Dorf', icon: 'group', disabled: false }, { id: 'werwolf', label: 'Werwölfe', icon: 'skull', disabled: false }], confirmLabel: 'Auswählen' });
+    },
+    done: function (game, p, it, resp) {
+      p.dogChosen = true;
+      if (resp.button === 'werwolf') {
+        p.team = 'werwolf';
+        log(game, p.name + ' (Wolfshund) schließt sich den Werwölfen an.');
+        var acts = [];
+        for (var r = 0; r < game.night.rounds; r++) acts.push({ t: 'act', pid: p.id, a: 'wolfVote', round: r });
+        front(game, acts);
+      } else log(game, p.name + ' (Wolfshund) bleibt beim Dorf.');
+    }
+  };
+
+  ACT.wildeskind = {
+    build: function (game, p) {
+      var opts = livingIds(game, p.id); if (!opts.length) return null;
+      return chooseStep(p, { text: 'Wähle dein Vorbild. Stirbt es, wirst du zum Werwolf.', players: popt(opts, 1, 1), confirmLabel: 'Auswählen' });
+    },
+    done: function (game, p, it, resp) { p.model = resp.targets[0]; log(game, p.name + ' (Wildes Kind) wählt ' + nm(game, p.model) + ' als Vorbild.'); }
+  };
+
+  ACT.pyromane = {
+    build: function (game, p) {
+      var douseable = livingIds(game, p.id).filter(function (id) { return P(game, id).dousedBy.indexOf(p.id) < 0; });
+      var doused = living(game).filter(function (q) { return q.dousedBy.indexOf(p.id) >= 0; });
+      return chooseStep(p, { text: 'Übergieße einen Spieler mit Öl oder zünde alle Übergossenen an.',
+        info: doused.length ? ['Mit Öl übergossen: ' + names(game, doused.map(function (q) { return q.id; }))] : ['Noch niemand ist mit Öl übergossen.'],
+        buttons: [{ id: 'douse', label: 'Übergießen', icon: 'oil', disabled: douseable.length === 0 },
+                  { id: 'ignite', label: 'Anzünden', icon: 'fire', disabled: doused.length === 0 }],
+        confirmLabel: 'Auswählen', skipLabel: 'Überspringen' });
+    },
+    done: function (game, p, it, resp) {
+      if (resp.button === 'ignite') { game.night.ignites.push(p.id); log(game, p.name + ' (Pyromane) zündet an.'); }
+      else if (resp.button === 'douse') front(game, [{ t: 'act', pid: p.id, a: 'pyroDouse' }]);
+    }
+  };
+  ACT.pyroDouse = {
+    build: function (game, p) {
+      var opts = livingIds(game, p.id).filter(function (id) { return P(game, id).dousedBy.indexOf(p.id) < 0; });
+      if (!opts.length) return null;
+      return chooseStep(p, { text: 'Wähle einen Spieler aus, den du mit Öl übergießen möchtest.', players: popt(opts, 1, 1), confirmLabel: 'Übergießen' });
+    },
+    done: function (game, p, it, resp) { P(game, resp.targets[0]).dousedBy.push(p.id); }
+  };
+
+  ACT.rattenfaenger = {
+    build: function (game, p) {
+      var opts = livingIds(game, p.id).filter(function (id) { return P(game, id).enchantedBy.indexOf(p.id) < 0; });
+      if (!opts.length) return null;
+      return chooseStep(p, { text: 'Wähle zwei Spieler aus, die du mit deiner Flöte verzauberst.', players: popt(opts, 2, 2), confirmLabel: 'Verzaubern' });
+    },
+    done: function (game, p, it, resp) { game.night.enchants.push({ by: p.id, targets: resp.targets.slice() }); }
+  };
+
+  ACT.serienmoerder = {
+    build: function (game, p) {
+      var opts = livingIds(game, p.id); if (!opts.length) return null;
+      return chooseStep(p, { text: 'Wähle einen Spieler aus, den du töten möchtest.', players: popt(opts, 1, 1), confirmLabel: 'Töten' });
+    },
+    done: function (game, p, it, resp) { game.night.sms.push({ by: p.id, target: resp.targets[0] }); }
+  };
+
+  // ---- Tag-/Folge-Aktionen
+  ACT.jaegerShot = {
+    build: function (game, p) {
+      var opts = livingIds(game, p.id); if (!opts.length) return null;
+      return chooseStep(p, { theme: game.phase === 'day' ? 'day' : 'role', text: 'Du bist gestorben. Wähle einen Spieler aus, den du mit in den Tod nimmst.', players: popt(opts, 1, 1), confirmLabel: 'Erschießen' });
+    },
+    done: function (game, p, it, resp) {
+      log(game, p.name + ' (Jäger) erschießt ' + nm(game, resp.targets[0]) + '.');
+      var batch = killPlayers(game, [{ pid: resp.targets[0], cause: C.jaeger, by: 'jaeger', byId: p.id }]);
+      front(game, deathsItems(batch, 'Der Schuss des Jägers', []));
+    }
+  };
+  ACT.succ = {
+    build: function (game, p) {
+      var opts = livingIds(game, p.id); if (!opts.length) return null;
+      return chooseStep(p, { theme: 'day', title: 'Hauptmann', text: 'Du warst Hauptmann. Bestimme deinen Nachfolger.', players: popt(opts, 1, 1), confirmLabel: 'Ernennen' });
+    },
+    done: function (game, p, it, resp) {
+      game.captain = resp.targets[0];
+      log(game, nm(game, game.captain) + ' wird neuer Hauptmann.');
+      front(game, [{ t: 'pubinfo', title: 'Hauptmann', lines: [nm(game, game.captain) + ' ist der neue Hauptmann. Seine Stimme zählt doppelt.'], highlight: [game.captain] }]);
+    }
+  };
+  ACT.elect = {
+    build: function (game, p) {
+      var opts = livingIds(game, null);
+      return chooseStep(p, { theme: 'day', title: 'Hauptmannwahl', text: 'Wähle geheim, wer Hauptmann werden soll. Die Stimme des Hauptmanns zählt bei Abstimmungen doppelt.', players: popt(opts, 1, 1), confirmLabel: 'Wählen', skipLabel: 'Enthaltung' });
+    },
+    done: function (game, p, it, resp) { if (resp.targets) game.electVotes.push({ voterId: p.id, targetId: resp.targets[0] }); }
+  };
+  ACT.vote = {
+    build: function (game, p) {
+      var opts = livingIds(game, p.id); if (!opts.length) return null;
+      var info = [];
+      if (game.captain === p.id) info.push('Du bist Hauptmann – deine Stimme zählt doppelt.');
+      if (p.role === 'pazifist' && hasPower(game, p)) {
+        return chooseStep(p, { theme: 'day', title: 'Abstimmung', text: 'Wen soll das Dorf hinrichten? Als Pazifist darfst du nur „Enthaltung“ wählen.', info: info,
+          buttons: [{ id: 'abstain', label: 'Enthaltung', icon: 'check', disabled: false }], confirmLabel: 'Abstimmen' });
+      }
+      return chooseStep(p, { theme: 'day', title: 'Abstimmung', text: 'Wen soll das Dorf hinrichten?', info: info, players: popt(opts, 1, 1), confirmLabel: 'Abstimmen', skipLabel: 'Enthaltung' });
+    },
+    done: function (game, p, it, resp) { if (resp.targets) game.votes.push({ voterId: p.id, targetId: resp.targets[0] }); }
+  };
+  ACT.magd = {
+    build: function (game, p, it) {
+      return chooseStep(p, { theme: 'day', text: nm(game, it.target) + ' soll hingerichtet werden. Möchtest du seine Rolle übernehmen? Das Dorf erfährt davon, aber nicht, welche Rolle es ist.',
+        buttons: [{ id: 'take', label: 'Rolle übernehmen', icon: 'check', disabled: false }], confirmLabel: 'Übernehmen', skipLabel: 'Nein' });
+    },
+    done: function (game, p, it, resp) {
+      var hide = false, items = [];
+      if (resp.button === 'take') {
+        var dead = P(game, it.target);
+        hide = true;
+        p.role = dead.role; p.team = dead.team; p.roleChanged = false;
+        p.heal = true; p.poison = true; p.used = false; p.lastProtected = null; p.lives = p.role === 'alte' ? 1 : 0;
+        p.prinzUsed = false; p.noVote = false; p.foxLost = false; p.dogChosen = dead.dogChosen; p.model = null;
+        log(game, p.name + ' (Magd) übernimmt die Rolle von ' + dead.name + ' (' + roleName(dead.role) + ').');
+        items.push({ t: 'info', pid: p.id, roleId: displayRole(p), lines: ['Du bist jetzt ' + roleName(displayRole(p)) + '.'], highlight: [] });
+        items.push({ t: 'pubinfo', title: 'Ergebene Magd', lines: [p.name + ' ist die Ergebene Magd und übernimmt die Rolle von ' + dead.name + '.'], highlight: [p.id] });
+      }
+      items.push({ t: 'execute', target: it.target, cause: it.cause, hide: hide });
+      front(game, items);
+    }
+  };
+
+  // ---------------------------------------------------------------- deaths
+  function killPlayers(game, list) {
+    var out = { deaths: [], follow: [] };
+    var q = list.slice();
+    while (q.length) {
+      var d = q.shift(); var p = P(game, d.pid);
+      if (!p || !p.alive) continue;
+      p.alive = false; p.cause = d.cause;
+      var reveal = !!game.settings.revealOnDeath && !d.hide;
+      if (reveal) p.revealed = true;
+      out.deaths.push({ playerId: p.id, roleId: reveal ? p.role : null, cause: d.cause, by: d.by, byId: d.byId == null ? null : d.byId });
+      log(game, p.name + ' stirbt (' + d.cause + ', ' + roleName(p.role) + ').');
+      if (p.role === 'engel' && p.team === 'solo' && game.engelOpen && !game.instantWin) game.instantWin = { team: 'engel', ids: [p.id] };
+      if (p.role === 'gerber' && d.by === 'vote' && !game.instantWin) game.instantWin = { team: 'gerber', ids: [p.id] };
+      if (p.team === 'werwolf') game.wolfDied = true;
+      if (p.role === 'wolfsjunges') game.wolfRoundsNext = 2;
+      if (p.lover) { var l = P(game, p.lover); if (l && l.alive) q.push({ pid: l.id, cause: C.lover, by: 'lover', byId: p.id }); }
+      if (p.role === 'raecher' && hasPower(game, p) && p.raecherTarget) { var rt = P(game, p.raecherTarget); if (rt && rt.alive) q.push({ pid: rt.id, cause: C.raecher, by: 'raecher', byId: p.id }); }
+      if (p.role === 'jaeger' && hasPower(game, p)) out.follow.push({ t: 'hunter', pid: p.id });
+      if (game.captain === p.id) out.follow.push({ t: 'succ', pid: p.id });
+      if (p.role === 'ritter' && hasPower(game, p) && d.by === 'wolves') game.ritterPending.push(p.id);
+      if (p.role === 'seher') {
+        var lehr = game.players.filter(function (x) { return x.alive && x.role === 'seherlehrling' && hasPower(game, x); })[0];
+        if (lehr) { lehr.role = 'seher'; lehr.roleChanged = true; lehr.notes.push('Der Seher ist gestorben – du hast seine Gabe übernommen.'); log(game, lehr.name + ' (Seher-Lehrling) wird zum Seher.'); }
+      }
+      game.players.forEach(function (k) {
+        if (k.alive && k.role === 'wildeskind' && k.model === p.id && k.team !== 'werwolf') {
+          k.team = 'werwolf'; k.notes.push('Dein Vorbild ' + p.name + ' ist gestorben – du bist jetzt ein Werwolf!');
+          log(game, k.name + ' (Wildes Kind) wird zum Werwolf.');
+        }
+      });
+    }
+    return out;
+  }
+
+  function deathsItems(batch, title, lines) {
+    return [{ t: 'deaths', title: title, deaths: batch.deaths, lines: lines || [], follow: batch.follow }, { t: 'winCheck' }];
+  }
+
+  function deathsStep(game, it) {
+    var speak = [];
+    it.deaths.forEach(function (d) {
+      var s = nm(game, d.playerId) + ' ist gestorben. ' + d.cause + '.';
+      if (d.roleId) s += ' ' + nm(game, d.playerId) + ' war ' + roleName(d.roleId) + '.';
+      speak.push(s);
+    });
+    var lines = it.lines.slice();
+    if (!it.deaths.length && !lines.length) lines.push('Niemand ist gestorben.');
+    return { kind: 'deaths', theme: game.phase === 'night' ? 'night' : 'day', title: it.title,
+      text: it.deaths.length ? (it.deaths.length === 1 ? 'Ein Spieler ist gestorben.' : it.deaths.length + ' Spieler sind gestorben.') : '',
+      speak: speak.concat(lines).join(' '), sound: it.deaths.length ? 'death' : null,
+      deaths: clone(it.deaths), lines: lines, button: 'Weiter' };
+  }
+
+  // ---------------------------------------------------------------- win
+  function checkWin(game) {
+    if (game.instantWin) return game.instantWin;
+    var al = living(game);
+    if (!al.length) return { team: 'niemand', ids: [] };
+    var rf = al.filter(function (p) { return p.role === 'rattenfaenger' && p.team === 'solo'; })[0];
+    if (rf && al.every(function (p) { return p === rf || p.enchantedBy.indexOf(rf.id) >= 0; })) return { team: 'rattenfaenger', ids: [rf.id] };
+    if (al.length === 2 && al[0].lover === al[1].id && al[0].team !== al[1].team) return { team: 'liebespaar', ids: [al[0].id, al[1].id] };
+    var lethal = al.filter(function (p) { return LETHAL_SOLO.indexOf(p.role) >= 0 && p.team === 'solo'; });
+    if (al.length === 1 && lethal.length === 1) return { team: lethal[0].role, ids: [lethal[0].id] };
+    if (lethal.length === 1 && lethal[0].role === 'serienmoerder' && al.length <= 2) return { team: 'serienmoerder', ids: [lethal[0].id] };
+    var wolves = al.filter(function (p) { return p.team === 'werwolf'; });
+    if (!lethal.length) {
+      if (!wolves.length) return { team: 'dorf', ids: game.players.filter(function (p) { return p.team === 'dorf'; }).map(function (p) { return p.id; }) };
+      if (wolves.length === al.length || (game.settings.wolvesWinAtParity && wolves.length >= al.length - wolves.length))
+        return { team: 'werwolf', ids: game.players.filter(function (p) { return p.team === 'werwolf'; }).map(function (p) { return p.id; }) };
+    }
+    return null;
+  }
+
+  function gameOverStep(game, w) {
+    var titles = { dorf: 'Das Dorf gewinnt!', werwolf: 'Die Werwölfe gewinnen!', liebespaar: 'Das Liebespaar gewinnt!', niemand: 'Niemand gewinnt.' };
+    var title = titles[w.team] || (roleName(w.team) + ' gewinnt!');
+    var text = w.ids.length ? 'Gewonnen haben: ' + names(game, w.ids) + '.' : 'Alle Spieler sind tot.';
+    return { kind: 'gameOver', theme: w.team === 'werwolf' ? 'night' : 'day', title: title, text: text,
+      speak: title + ' ' + text, sound: 'win', winnerTeam: w.team, winnerIds: w.ids.slice(), log: game.log.slice() };
+  }
+
+  // ---------------------------------------------------------------- tallies
+  function tally(game, votes, weight, exclude) {
+    var counts = {};
+    votes.forEach(function (v) {
+      if (exclude && exclude.indexOf(v.targetId) >= 0) return;
+      var t = P(game, v.targetId); if (!t || !t.alive) return;
+      counts[v.targetId] = (counts[v.targetId] || 0) + (weight ? weight(v) : 1);
+    });
+    var max = 0, top = [];
+    Object.keys(counts).forEach(function (k) { if (counts[k] > max) { max = counts[k]; top = [k]; } else if (counts[k] === max) top.push(k); });
+    // Keys sind Strings – zurück auf Original-IDs
+    top = top.map(function (k) { var hit = null; votes.forEach(function (v) { if (String(v.targetId) === k) hit = v.targetId; }); return hit; });
+    return { top: top, max: max, counts: counts };
+  }
+
+  // ---------------------------------------------------------------- night resolution
+  function resolveNight(game) {
+    var n = game.night, kills = [], lines = [];
+    var prot = {}; n.docs.forEach(function (d) { prot[d.target] = d.by; });
+    var v1 = null, v2 = null;
+    if (n.rounds >= 1) { var t1 = tally(game, n.wolfVotes[0]); if (t1.top.length) v1 = pick(game, t1.top); }
+    if (n.rounds >= 2) { var t2 = tally(game, n.wolfVotes[1], null, v1 != null ? [v1] : []); if (t2.top.length) v2 = pick(game, t2.top); }
+    if (v1 != null) log(game, 'Die Werwölfe wählen ' + nm(game, v1) + '.');
+    if (v2 != null) log(game, 'Die Werwölfe wählen als zweites Opfer ' + nm(game, v2) + '.');
+    function firstVoter(round, target) {
+      var v = n.wolfVotes[round].filter(function (x) { return x.targetId === target; })[0];
+      return v ? v.voterId : null;
+    }
+    function guardOf(pid) { // lebender Leibwächter, der genau diesen Spieler bewacht
+      return n.guards.map(function (g) { return { g: P(game, g.by), t: g.target }; })
+        .filter(function (x) { return x.t === pid && x.g && x.g.alive && x.g.id !== pid; }).map(function (x) { return x.g; })[0] || null;
+    }
+    function attack(pid, viaVote, first, attackerId) {
+      var p = P(game, pid); if (!p || !p.alive) return;
+      if (prot[pid] != null) { log(game, nm(game, pid) + ' wird von ' + nm(game, prot[pid]) + ' beschützt.'); return; }
+      if (viaVote && n.heals.length) { log(game, nm(game, pid) + ' wird von ' + nm(game, n.heals[0]) + ' (Hexe) geheilt.'); return; }
+      var g = guardOf(pid);
+      if (g) { kills.push({ pid: g.id, cause: C.wolves, by: 'wolves', byId: attackerId }); log(game, g.name + ' (Leibwächter) stirbt für ' + p.name + '.'); return; }
+      if (viaVote && p.role === 'verfluchter' && p.team === 'dorf') {
+        p.team = 'werwolf'; p.roleChanged = true;
+        p.notes.push('Die Werwölfe haben dich angegriffen – der Fluch hat dich selbst zum Werwolf gemacht!');
+        log(game, p.name + ' (Verfluchter) wird zum Werwolf.'); return;
+      }
+      if (first) {
+        var ur = n.infects.map(function (id) { return P(game, id); }).filter(function (u) { return u && u.alive && !u.used; })[0];
+        if (ur) {
+          ur.used = true; p.team = 'werwolf';
+          p.notes.push('Der Urwolf hat dich infiziert – du bist jetzt ein Werwolf! Du behältst deine bisherige Fähigkeit.');
+          log(game, p.name + ' wird von ' + ur.name + ' (Urwolf) infiziert.'); return;
+        }
+      }
+      if (p.role === 'alte' && p.lives > 0) { p.lives--; log(game, p.name + ' (Alte) überlebt den Angriff.'); return; }
+      kills.push({ pid: pid, cause: C.wolves, by: 'wolves', byId: attackerId });
+    }
+    if (v1 != null) attack(v1, true, true, firstVoter(0, v1));
+    if (v2 != null) attack(v2, true, false, firstVoter(1, v2));
+    n.gws.forEach(function (x) { attack(x.target, false, false, x.by); });
+    n.wws.forEach(function (x) { attack(x.target, false, false, x.by); });
+    n.sms.forEach(function (x) {
+      if (prot[x.target] != null || guardOf(x.target)) log(game, nm(game, x.target) + ' wird vor dem Serienmörder beschützt.');
+      else kills.push({ pid: x.target, cause: C.sm, by: 'sm', byId: x.by });
+    });
+    n.poisons.forEach(function (x) { kills.push({ pid: x.target, cause: C.hexe, by: 'hexe', byId: x.by }); });
+    n.priests.forEach(function (x) {
+      var tgt = P(game, x.target);
+      if (smellsWolf(tgt)) kills.push({ pid: tgt.id, cause: C.holy, by: 'priest', byId: x.by });
+      else kills.push({ pid: x.by, cause: C.priest, by: 'priest', byId: x.by });
+    });
+    n.ignites.forEach(function (pyroId) {
+      game.players.forEach(function (p) {
+        var i = p.dousedBy.indexOf(pyroId);
+        if (i >= 0) { if (p.alive) kills.push({ pid: p.id, cause: C.fire, by: 'fire', byId: pyroId }); p.dousedBy.splice(i, 1); }
+      });
+    });
+    var pend = game.ritterPending; game.ritterPending = [];
+    pend.forEach(function (ritterId) {
+      var ki = -1; game.players.forEach(function (p, i) { if (p.id === ritterId) ki = i; });
+      for (var s = 1; s < game.players.length; s++) {
+        var cand = game.players[(ki + s) % game.players.length];
+        if (cand.alive && cand.team === 'werwolf') { kills.push({ pid: cand.id, cause: C.ritter, by: 'ritter', byId: ritterId }); break; }
+      }
+    });
+    n.girlsCaught.forEach(function (id) { kills.push({ pid: id, cause: C.wolves, by: 'girl', byId: id }); });
+    n.enchants.forEach(function (x) { x.targets.forEach(function (id) { var e = P(game, id); if (e && e.enchantedBy.indexOf(x.by) < 0) e.enchantedBy.push(x.by); }); });
+
+    var batch = killPlayers(game, kills);
+    var bear = game.players.filter(function (p) { return p.alive && p.role === 'baerenfuehrer' && hasPower(game, p); })[0];
+    if (bear) {
+      var al = game.players.filter(function (p) { return p.alive; });
+      var idx = al.indexOf(bear), neigh = [];
+      if (al.length > 1) { neigh.push(al[(idx + 1) % al.length]); neigh.push(al[(idx - 1 + al.length) % al.length]); }
+      if (neigh.some(function (q) { return q !== bear && smellsWolf(q); })) { lines.push('Der Bär brummt!'); log(game, 'Der Bär brummt.'); }
+    }
+    if (!batch.deaths.length) lines.unshift('In dieser Nacht ist niemand gestorben.');
+    return deathsItems(batch, 'Die Nacht ist vorbei', lines);
+  }
+
+  // ---------------------------------------------------------------- queue processing
+  function process(game, it) {
+    var p;
+    switch (it.t) {
+      case 'nightStart': {
+        game.nightNo++; game.phase = 'night';
+        var rounds = (game.nightNo === 1 && !game.settings.firstNightKill) ? 0 : (game.wolfRoundsNext || 1);
+        game.wolfRoundsNext = 1;
+        // Alle Nacht-Aktionen als Liste {by: Spieler-ID, ...} – nie pro Rolle
+        game.night = { rounds: rounds, wolfVotes: [[], []], heals: [], poisons: [], docs: [], guards: [],
+          infects: [], gws: [], wws: [], sms: [], priests: [], ignites: [], enchants: [], girlsCaught: [] };
+        var title = game.nightNo + '. Nacht';
+        var text = 'Es ist Nacht, alle Spieler schließen ihre Augen und gehen schlafen. Der Spielleiter bekommt das Gerät, schaut seine Rolle an und gibt es dem nächsten Spieler, wenn er fertig ist.';
+        setCur(game, { kind: 'phase', theme: 'night', title: title, text: text, speak: title + '. ' + text, sound: 'night', phase: 'night', number: game.nightNo, button: 'Bereit' }, { h: 'nightPhase' });
+        return;
+      }
+      case 'turn':
+        p = P(game, it.pid); if (!p || !p.alive) return;
+        setCur(game, handoffStep(game, p, 'night'), { h: 'noop' });
+        front(game, [{ t: 'turnActs', pid: p.id }]);
+        return;
+      case 'turnActs':
+        p = P(game, it.pid);
+        game.intro = p.id;
+        front(game, nightActions(game, p).concat([{ t: 'turnEnd', pid: p.id }]));
+        return;
+      case 'turnEnd':
+        if (game.intro === it.pid) front(game, [{ t: 'act', pid: it.pid, a: 'decoy' }]);
+        return;
+      case 'act': {
+        p = P(game, it.pid);
+        var a = ACT[it.a];
+        var st = a.build(game, p, it);
+        if (st && st.players && st.players.max < 1) st = null;
+        if (!st) { if (it.a === 'decoy') st = infoStep(game, p, displayRole(p), ['Für dich gibt es gerade nichts zu tun.']); else return; }
+        setCur(game, st, { h: 'act', it: it });
+        return;
+      }
+      case 'info':
+        p = P(game, it.pid);
+        setCur(game, infoStep(game, p, it.roleId, it.lines.slice(), it.highlight), { h: 'noop' });
+        return;
+      case 'pubinfo':
+        setCur(game, (function () { var s = infoStep(game, null, null, it.lines.slice(), it.highlight, it.title); s.speak = it.lines.join(' '); return s; })(), { h: 'noop' });
+        return;
+      case 'nightResolve':
+        front(game, [{ t: 'dayPhase' }].concat(resolveNight(game)).concat([{ t: 'dayMain' }]));
+        return;
+      case 'dayPhase': {
+        game.phase = 'day'; game.dayNo = game.nightNo;
+        var lead = living(game)[0];
+        var title2 = game.dayNo + '. Tag';
+        var text2 = 'Es ist Morgen, das Dorf wacht auf. Gib das Gerät an den Spielleiter.';
+        setCur(game, { kind: 'phase', theme: 'day', title: title2, text: text2, speak: title2 + '. ' + text2, sound: 'morning', phase: 'day', number: game.dayNo, button: 'Bereit', leaderId: lead ? lead.id : null }, { h: 'noop' });
+        return;
+      }
+      case 'deaths':
+        setCur(game, deathsStep(game, it), { h: 'deaths', follow: it.follow });
+        return;
+      case 'winCheck': {
+        var w = checkWin(game);
+        if (w) {
+          game.over = true; game.winner = { team: w.team, ids: w.ids };
+          game.log.push('Spielende: ' + (w.team === 'niemand' ? 'Niemand gewinnt.' : (w.team === 'dorf' ? 'Das Dorf' : w.team === 'werwolf' ? 'Die Werwölfe' : w.team === 'liebespaar' ? 'Das Liebespaar' : roleName(w.team)) + ' gewinnt.'));
+          game.players.forEach(function (x) { x.revealed = true; });
+          game.queue = [];
+          setCur(game, gameOverStep(game, w), { h: 'over' });
+        }
+        return;
+      }
+      case 'hunter':
+        p = P(game, it.pid);
+        if (!livingIds(game, p.id).length) return;
+        setCur(game, handoffStep(game, p, game.phase === 'day' ? 'day' : 'night'), { h: 'noop' });
+        front(game, [{ t: 'act', pid: p.id, a: 'jaegerShot' }]);
+        return;
+      case 'succ':
+        p = P(game, it.pid);
+        if (game.captain !== p.id) return;
+        if (!livingIds(game, p.id).length) { game.captain = null; return; }
+        setCur(game, handoffStep(game, p, 'day'), { h: 'noop' });
+        front(game, [{ t: 'act', pid: p.id, a: 'succ' }]);
+        return;
+      case 'dayMain': {
+        var items = [];
+        if (game.settings.hauptmann && !game.captainElected) items.push({ t: 'election' });
+        items.push({ t: 'discussion', round: 1 });
+        items.push({ t: 'voteStart', round: 1 });
+        front(game, items);
+        return;
+      }
+      case 'election': {
+        game.captainElected = true; game.electVotes = [];
+        var el = living(game).map(function (x) { return { t: 'vturn', pid: x.id, a: 'elect' }; });
+        front(game, el.concat([{ t: 'electResolve' }]));
+        return;
+      }
+      case 'electResolve': {
+        var te = tally(game, game.electVotes);
+        var cands = te.top.length ? te.top : living(game).map(function (x) { return x.id; });
+        if (!cands.length) return;
+        game.captain = pick(game, cands);
+        log(game, nm(game, game.captain) + ' wird zum Hauptmann gewählt.');
+        var l = [nm(game, game.captain) + ' ist der Hauptmann. Seine Stimme zählt doppelt.'];
+        if (te.top.length > 1) l.unshift('Gleichstand – das Los hat entschieden.');
+        if (!te.top.length) l.unshift('Niemand hat gewählt – das Los hat entschieden.');
+        front(game, [{ t: 'pubinfo', title: 'Hauptmann', lines: l, highlight: [game.captain] }]);
+        return;
+      }
+      case 'discussion': {
+        var dtext = it.round === 2 ? 'Der Richter hat eine zweite Abstimmung angeordnet. Diskutiert noch einmal kurz, danach stimmt jeder geheim ab.'
+          : 'Diskutiert, wer ein Werwolf sein könnte. Danach stimmt jeder geheim ab.';
+        setCur(game, { kind: 'discussion', theme: 'day', title: it.round === 2 ? 'Zweite Abstimmung' : 'Diskussion', text: dtext, speak: dtext,
+          seconds: game.settings.discussionSeconds, button: 'Zur Abstimmung' }, { h: 'noop' });
+        return;
+      }
+      case 'voteStart': {
+        game.votes = [];
+        var vt = living(game).filter(function (x) { return !x.noVote; }).map(function (x) { return { t: 'vturn', pid: x.id, a: 'vote' }; });
+        front(game, vt.concat([{ t: 'voteResolve', round: it.round }]));
+        return;
+      }
+      case 'vturn':
+        p = P(game, it.pid); if (!p || !p.alive) return;
+        setCur(game, handoffStep(game, p, 'day'), { h: 'noop' });
+        var ai = { t: 'act', pid: p.id, a: it.a };
+        if (it.target != null) { ai.target = it.target; ai.cause = it.cause; }
+        front(game, [ai]);
+        return;
+      case 'voteResolve':
+        front(game, resolveVote(game, it.round));
+        return;
+      case 'execute': {
+        var ex = P(game, it.target), xl = [];
+        if (!ex.alive) return;
+        if (ex.role === 'alte') { game.powersLost = true; xl.push('Das Dorf hat die Alte hingerichtet – alle Dorfbewohner verlieren ihre besonderen Fähigkeiten.'); log(game, 'Die Dorfbewohner verlieren ihre Fähigkeiten.'); }
+        var b = killPlayers(game, [{ pid: ex.id, cause: it.cause, by: 'vote', byId: null, hide: it.hide }]);
+        if (it.hide && b.deaths[0]) xl.push('Die Rolle von ' + ex.name + ' bleibt geheim.');
+        front(game, deathsItems(b, 'Hinrichtung', xl));
+        return;
+      }
+      case 'afterVote': {
+        var next = [];
+        if (game.dayNo === 1 && it.round === 1 && game.engelOpen) {
+          game.engelOpen = false;
+          game.players.forEach(function (x) { if (x.role === 'engel' && x.team === 'solo') x.team = 'dorf'; });
+          next.push({ t: 'winCheck' });
+        }
+        if (it.round === 1 && game.doubleVote) {
+          game.doubleVote = false;
+          next.push({ t: 'discussion', round: 2 }, { t: 'voteStart', round: 2 });
+        } else next.push({ t: 'nightStart' });
+        front(game, next);
+        return;
+      }
+      default:
+        throw new Error('Unbekannter Queue-Eintrag: ' + it.t);
+    }
+  }
+
+  function resolveVote(game, round) {
+    var t = tally(game, game.votes, function (v) { return v.voterId === game.captain ? 2 : 1; });
+    var lines = [], target = null, cause = C.vote;
+    log(game, 'Abstimmung: ' + (game.votes.length ? game.votes.map(function (v) { return nm(game, v.voterId) + ' → ' + nm(game, v.targetId); }).join(', ') : 'nur Enthaltungen') + '.');
+    if (!t.top.length) lines.push('Alle haben sich enthalten – niemand wird hingerichtet.');
+    else if (t.top.length === 1) target = t.top[0];
+    else {
+      var sb = living(game).filter(function (x) { return x.role === 'suendenbock' && hasPower(game, x); })[0];
+      if (sb) { target = sb.id; cause = C.scape; lines.push('Gleichstand! Der Sündenbock muss sterben.'); }
+      else if (game.settings.tieRule === 'random') { target = pick(game, t.top); lines.push('Gleichstand! Das Los entscheidet.'); }
+      else lines.push('Gleichstand – niemand wird hingerichtet.');
+    }
+    var items = [];
+    if (target != null) {
+      var p = P(game, target);
+      if (p.role === 'prinz' && hasPower(game, p) && !p.prinzUsed && cause === C.vote) {
+        p.prinzUsed = true; p.revealed = true;
+        lines.push(p.name + ' ist der Prinz! Er gibt sich zu erkennen und überlebt die Hinrichtung.');
+        log(game, p.name + ' (Prinz) überlebt die Hinrichtung.');
+        items = deathsItems({ deaths: [], follow: [] }, 'Abstimmung', lines);
+      } else if (p.role === 'dorfdepp' && hasPower(game, p) && !p.noVote && cause === C.vote) {
+        p.noVote = true; p.revealed = true;
+        lines.push(p.name + ' ist der Dorfdepp! Er überlebt, darf aber nicht mehr abstimmen.');
+        log(game, p.name + ' (Dorfdepp) überlebt die Hinrichtung.');
+        items = deathsItems({ deaths: [], follow: [] }, 'Abstimmung', lines);
+      } else {
+        log(game, 'Das Dorf richtet ' + p.name + ' hin.');
+        var magd = living(game).filter(function (x) { return x.role === 'magd' && x.id !== p.id && hasPower(game, x); })[0];
+        if (lines.length) items.push({ t: 'pubinfo', title: 'Abstimmung', lines: lines.slice(), highlight: [p.id] });
+        // Mit Magd: die Magd-Antwort plant die Hinrichtung ein
+        if (magd) items.push({ t: 'vturn', pid: magd.id, a: 'magd', target: p.id, cause: cause });
+        else items.push({ t: 'execute', target: p.id, cause: cause, hide: false });
+      }
+    } else items = deathsItems({ deaths: [], follow: [] }, 'Abstimmung', lines);
+    items.push({ t: 'afterVote', round: round });
+    return items;
+  }
+
+  function advance(game) {
+    var guard = 0;
+    while (!game.cur) {
+      if (++guard > 100000) throw new Error('Engine hängt fest.');
+      var it = game.queue.shift();
+      if (!it) it = { t: 'nightStart' };
+      process(game, it);
+    }
+  }
+
+  // ---------------------------------------------------------------- handlers
+  function validateChoose(s, resp) {
+    if (resp.skip) { if (!s.skipLabel) throw new Error('Überspringen ist hier nicht erlaubt.'); return; }
+    if (s.players) {
+      var t = resp.targets;
+      if (!Array.isArray(t)) throw new Error('Antwort braucht targets.');
+      if (t.length < s.players.min || t.length > s.players.max) throw new Error('Falsche Anzahl an Spielern.');
+      var seen = {};
+      t.forEach(function (id) {
+        if (s.players.options.indexOf(id) < 0) throw new Error('Spieler nicht wählbar.');
+        if (s.players.disabled.indexOf(id) >= 0) throw new Error('Spieler deaktiviert.');
+        if (seen[String(id)]) throw new Error('Spieler doppelt gewählt.');
+        seen[String(id)] = true;
+      });
+      return;
+    }
+    if (s.buttons) {
+      var b = s.buttons.filter(function (x) { return x.id === resp.button; })[0];
+      if (!b || b.disabled) throw new Error('Ungültiger Button.');
+      return;
+    }
+    throw new Error('Ungültige Antwort.');
+  }
+
+  function answer(game, response) {
+    var resp = response || {};
+    var s = game.cur, m = game.meta;
+    if (!s) throw new Error('Kein aktueller Schritt.');
+    if (s.kind === 'gameOver') throw new Error('Das Spiel ist vorbei.');
+    if (resp.stepId != null && resp.stepId !== s.id) throw new Error('Antwort gehört zu einem anderen Schritt.');
+    var clean = {};
+    if (s.kind === 'choose') {
+      validateChoose(s, resp);
+      if (resp.skip) clean.skip = true;
+      else if (s.players) clean.targets = resp.targets.slice();
+      else clean.button = resp.button;
+    }
+    game.cur = null; game.meta = null;
+    switch (m.h) {
+      case 'noop': break;
+      case 'nightPhase':
+        front(game, living(game).map(function (p) { return { t: 'turn', pid: p.id }; }).concat([{ t: 'nightResolve' }]));
+        break;
+      case 'deaths':
+        if (game.instantWin) game.queue = [{ t: 'winCheck' }];
+        else front(game, m.follow || []);
+        break;
+      case 'act': {
+        var it = m.it, p = P(game, it.pid);
+        if (s.kind === 'choose') ACT[it.a].done(game, p, it, clean, s);
+        break;
+      }
+      default: break;
+    }
+    advance(game);
+    return game;
+  }
+
+  function step(game) {
+    if (!game || !game.cur) throw new Error('Kein Spiel.');
+    return clone(game.cur);
+  }
+
+  function players(game) {
+    return game.players.map(function (p) {
+      return { id: p.id, name: p.name, avatar: p.avatar, alive: p.alive, roleId: p.role, revealed: !!(p.revealed || game.over),
+        team: p.team, cause: p.cause, hauptmann: game.captain === p.id, lover: p.lover };
+    });
+  }
+
+  var Engine = {
     DEFAULT_SETTINGS: DEFAULT_SETTINGS,
     validateSetup: validateSetup,
     randomRoles: randomRoles,
     createGame: createGame,
-    step: function (g) { var s = script(g); var st = s[Math.min(g.idx, s.length - 1)]; st.id = g.idx + 1; return st; },
-    answer: function (g, resp) {
-      g.answers.push(resp);
-      if (g.idx === 8) { g.players[1].alive = false; g.players[2].alive = false; g.players[1].revealed = true; }
-      g.idx++; return g;
-    },
-    players: function (g) { return g.players.map(function (p) { return Object.assign({}, p); }); }
+    step: step,
+    answer: answer,
+    players: players,
+    _checkWin: checkWin
   };
-  if (typeof module !== 'undefined') module.exports = WW.Engine;
+  root.WW.Engine = Engine;
+  if (typeof module !== 'undefined') module.exports = Engine;
 })();
 
 </script>

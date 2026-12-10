@@ -145,7 +145,8 @@ test('validateSetup', function () {
   assert.ok(!E.validateSetup(2, { werwolf: 1 }).ok);
   assert.ok(!E.validateSetup(5, { seher: 1 }).ok, 'kein Wolf');
   assert.ok(!E.validateSetup(4, { werwolf: 2, seher: 1, hexe: 1, doktor: 1 }).ok, 'zu viele Rollen');
-  assert.ok(!E.validateSetup(6, { werwolf: 1, seher: 2 }).ok, 'max');
+  assert.ok(!E.validateSetup(6, { werwolf: 1, amor: 2 }).ok, 'max');
+  assert.ok(E.validateSetup(6, { werwolf: 1, seher: 2 }).ok, 'zwei Seher erlaubt');
   assert.ok(!E.validateSetup(6, { werwolf: 1, schwestern: 1 }).ok, 'groupSize');
   assert.ok(E.validateSetup(6, { werwolf: 1, schwestern: 2 }).ok);
   assert.ok(!E.validateSetup(6, { werwolf: 1, foo: 1 }).ok, 'unbekannt');
@@ -252,7 +253,7 @@ test('Hexe-Heiltrank rettet das Wolfsopfer', function () {
   var g = mkGame(['werwolf', 'hexe', 'dorfbewohner', 'dorfbewohner', 'dorfbewohner', 'dorfbewohner']);
   var sawHexe = false;
   var d = play(g, function (s) {
-    if (s.kind === 'choose' && s.roleId === 'hexe') {
+    if (s.kind === 'choose' && s.title === 'Hexe') {
       sawHexe = true; assert.strictEqual(s.confirmLabel, 'Auswählen'); assert.strictEqual(s.skipLabel, 'Überspringen');
       assert.deepStrictEqual(s.buttons.map(function (b) { return b.id; }), ['heal', 'poison']);
       return { button: 'heal' };
@@ -263,7 +264,7 @@ test('Hexe-Heiltrank rettet das Wolfsopfer', function () {
   assert.strictEqual(d.deaths.length, 0);
   assert.ok(pl(g, 'p2').alive); assert.strictEqual(pl(g, 'p1').heal, false);
   // Nacht 2: Heiltrank deaktiviert
-  var hx = play(g, merge.call(null) && scripted(ABSTAIN_ALL), function (s) { return s.kind === 'choose' && s.roleId === 'hexe'; });
+  var hx = play(g, scripted(ABSTAIN_ALL), function (s) { return s.kind === 'choose' && s.title === 'Hexe'; });
   assert.strictEqual(hx.buttons[0].disabled, true); assert.strictEqual(hx.buttons[1].disabled, false);
 });
 
@@ -271,7 +272,7 @@ test('Doktor beschützt', function () {
   var g = mkGame(['werwolf', 'doktor', 'dorfbewohner', 'dorfbewohner', 'dorfbewohner', 'dorfbewohner']);
   var d = play(g, scripted({ 'p0:Werwolf': T('p3'), 'p1:Doktor': T('p3') }), function (s) { return s.kind === 'deaths'; });
   assert.strictEqual(d.deaths.length, 0); assert.ok(pl(g, 'p3').alive);
-  var doc = play(g, scripted(ABSTAIN_ALL), function (s) { return s.kind === 'choose' && s.roleId === 'doktor'; });
+  var doc = play(g, scripted(ABSTAIN_ALL), function (s) { return s.kind === 'choose' && s.title === 'Doktor'; });
   assert.deepStrictEqual(doc.players.disabled, ['p3']);
   assert.ok(doc.players.options.indexOf('p1') >= 0, 'Doktor darf sich selbst schützen');
 });
@@ -335,7 +336,7 @@ test('Verfluchter wird zum Werwolf', function () {
   var d = play(g, scripted({ 'p0:Werwolf': T('p1') }), function (s) { return s.kind === 'deaths'; });
   assert.strictEqual(d.deaths.length, 0);
   assert.strictEqual(pl(g, 'p1').team, 'werwolf');
-  var wv = play(g, scripted(ABSTAIN_ALL), function (s) { return s.kind === 'choose' && s.playerId === 'p1'; });
+  var wv = play(g, scripted(ABSTAIN_ALL), function (s) { return s.kind === 'choose' && s.playerId === 'p1' && s.theme === 'role'; });
   assert.strictEqual(wv.title, 'Werwolf');
   assert.ok(wv.info.indexOf('Du bist Werwolf.') >= 0, JSON.stringify(wv.info));
   assert.ok(wv.info.some(function (l) { return l.indexOf('Fluch') >= 0; }));
@@ -359,7 +360,7 @@ test('Hexe-Gift, Sündenbock, Seher-Lehrling, Bär', function () {
   // Stimmen: p7 bekommt 3 (p0,p1,p3), p0 bekommt p4,p5 = 2, p5 bekommt p7 = 1 -> kein Gleichstand: p7 stirbt
   assert.strictEqual(v.deaths[0].playerId, 'p7');
   // Nacht 2: Seher-Lehrling ist jetzt Seher
-  var sl = play(g, null, function (s) { return s.kind === 'choose' && s.playerId === 'p3'; });
+  var sl = play(g, null, function (s) { return s.kind === 'choose' && s.playerId === 'p3' && s.theme === 'role'; });
   assert.strictEqual(sl.roleId, 'seher');
   assert.ok(sl.info.indexOf('Du bist Seher.') >= 0);
 });
@@ -390,7 +391,7 @@ test('Hauptmann: Wahl, doppelte Stimme, Nachfolger', function () {
 
 test('Engel gewinnt bei erster Abstimmung; danach Dorf', function () {
   var g = mkGame(['werwolf', 'engel', 'dorfbewohner', 'dorfbewohner', 'dorfbewohner', 'dorfbewohner']);
-  var end = play(g, scripted({ 'p0:Werwolf': T('p2'), '*:Abstimmung': T('p1') }));
+  var end = play(g, scripted({ 'p0:Werwolf': T('p2'), '*:Abstimmung': function (s) { return s.playerId === 'p1' ? T('p0') : T('p1'); } }));
   assert.strictEqual(end.winnerTeam, 'engel');
   var g2 = mkGame(['werwolf', 'engel', 'dorfbewohner', 'dorfbewohner', 'dorfbewohner', 'dorfbewohner']);
   play(g2, scripted({ 'p0:Werwolf': T('p2'), '*:Abstimmung': { skip: true } }), function (s) { return s.kind === 'phase' && s.number === 2; });
@@ -418,7 +419,7 @@ test('Magd übernimmt Rolle; Rolle bleibt geheim', function () {
   var d = play(g, function (s) {
     if (s.kind === 'choose' && s.playerId === 'p1' && s.buttons) return { button: 'take' };
     if (s.kind === 'info' && s.playerId === 'p1' && s.lines[0] === 'Du bist jetzt Seher.') sawSecret = true;
-    return scripted({ 'p0:Werwolf': T('p6'), '*:Abstimmung': T('p2') })(s);
+    return scripted({ 'p0:Werwolf': T('p6'), '*:Abstimmung': function (st) { return st.playerId === 'p2' ? T('p0') : T('p2'); } })(s);
   }, function (s) { return s.kind === 'deaths' && s.title === 'Hinrichtung'; });
   assert.ok(sawSecret);
   assert.strictEqual(d.deaths[0].roleId, null);
@@ -427,17 +428,19 @@ test('Magd übernimmt Rolle; Rolle bleibt geheim', function () {
 
 test('Alte überlebt ersten Angriff; Hinrichtung kostet Fähigkeiten', function () {
   var g = mkGame(['werwolf', 'alte', 'seher', 'dorfbewohner', 'dorfbewohner', 'dorfbewohner', 'dorfbewohner']);
-  var d = play(g, scripted({ 'p0:Werwolf': T('p1'), '*:Abstimmung': T('p1') }), function (s) { return s.kind === 'deaths'; });
+  var dec = scripted({ 'p0:Werwolf': T('p1'), '*:Abstimmung': function (s) { return s.playerId === 'p1' ? T('p0') : T('p1'); } });
+  var d = play(g, dec, function (s) { return s.kind === 'deaths'; });
   assert.strictEqual(d.deaths.length, 0);
-  var x = play(g, null, function (s) { return s.kind === 'deaths'; });
+  E.answer(g, {});
+  var x = play(g, dec, function (s) { return s.kind === 'deaths'; });
   assert.strictEqual(x.deaths[0].playerId, 'p1'); assert.ok(g.powersLost);
-  var seer = play(g, null, function (s) { return s.kind === 'choose' && s.playerId === 'p2'; });
+  var seer = play(g, null, function (s) { return s.kind === 'choose' && s.playerId === 'p2' && s.theme === 'role'; });
   assert.strictEqual(seer.text, 'Wen verdächtigst du am meisten?');
 });
 
 test('Dorfdepp überlebt, verliert Stimmrecht', function () {
   var g = mkGame(['werwolf', 'dorfdepp', 'dorfbewohner', 'dorfbewohner', 'dorfbewohner', 'dorfbewohner', 'dorfbewohner']);
-  play(g, scripted({ 'p0:Werwolf': T('p6'), '*:Abstimmung': T('p1') }), function (s) { return s.kind === 'deaths' && s.title === 'Abstimmung'; });
+  play(g, scripted({ 'p0:Werwolf': T('p6'), '*:Abstimmung': function (s) { return s.playerId === 'p1' ? T('p0') : T('p1'); } }), function (s) { return s.kind === 'deaths' && s.title === 'Abstimmung'; });
   assert.ok(pl(g, 'p1').alive && pl(g, 'p1').noVote);
   play(g, scripted({ 'p0:Werwolf': T('p5') }), function (s) { return s.kind === 'discussion'; });
   var handoffs = [];
@@ -466,12 +469,106 @@ test('Rattenfänger gewinnt', function () {
   assert.strictEqual(end.winnerTeam, 'rattenfaenger');
 });
 
+
+console.log('Fähigkeiten pro Spieler (mehrfache Rollen)');
+var D = 'dorfbewohner';
+test('Zwei Rächer: nur das eigene Ziel stirbt mit', function () {
+  var g = mkGame(['werwolf', 'raecher', 'raecher', D, D, D, D, D]);
+  var d = play(g, scripted({ 'p0:Werwolf': T('p1'), 'p1:Rächer': T('p3'), 'p2:Rächer': T('p4') }), function (s) { return s.kind === 'deaths'; });
+  assert.deepStrictEqual(d.deaths.map(function (x) { return x.playerId; }), ['p1', 'p3']);
+  assert.strictEqual(d.deaths[1].byId, 'p1');
+  assert.ok(pl(g, 'p4').alive, 'Ziel von Rächer 2 lebt');
+  assert.strictEqual(pl(g, 'p2').raecherTarget, 'p4');
+  // Später stirbt Rächer 2 -> jetzt (und nur jetzt) stirbt p4
+  E.answer(g, {});
+  var v = play(g, scripted({ '*:Abstimmung': function (s) { return s.playerId === 'p2' ? T('p5') : T('p2'); } }), function (s) { return s.kind === 'deaths' && s.title === 'Hinrichtung'; });
+  assert.deepStrictEqual(v.deaths.map(function (x) { return x.playerId; }), ['p2', 'p4']);
+  assert.strictEqual(v.deaths[1].byId, 'p2');
+});
+
+test('Zwei Hexen mit eigenen Tränken', function () {
+  var g = mkGame(['werwolf', 'hexe', 'hexe', D, D, D, D, D]);
+  var d = play(g, function (s) {
+    if (s.kind === 'choose' && s.title === 'Hexe' && s.playerId === 'p1') return { button: 'heal' };
+    if (s.kind === 'choose' && s.title === 'Hexe' && s.playerId === 'p2' && s.buttons) { assert.strictEqual(s.buttons[0].disabled, false); return { button: 'poison' }; }
+    if (s.kind === 'choose' && s.playerId === 'p2' && s.confirmLabel === 'Vergiften') return T('p7');
+    return scripted({ 'p0:Werwolf': T('p3') })(s);
+  }, function (s) { return s.kind === 'deaths'; });
+  assert.deepStrictEqual(d.deaths.map(function (x) { return x.playerId; }), ['p7']);
+  assert.strictEqual(d.deaths[0].byId, 'p2');
+  assert.deepStrictEqual([pl(g, 'p1').heal, pl(g, 'p1').poison, pl(g, 'p2').heal, pl(g, 'p2').poison], [false, true, true, false]);
+  var h1 = play(g, scripted(ABSTAIN_ALL), function (s) { return s.kind === 'choose' && s.title === 'Hexe' && s.playerId === 'p1'; });
+  assert.deepStrictEqual(h1.buttons.map(function (b) { return b.disabled; }), [true, false]);
+  E.answer(g, { skip: true });
+  var h2 = play(g, null, function (s) { return s.kind === 'choose' && s.title === 'Hexe' && s.playerId === 'p2'; });
+  assert.deepStrictEqual(h2.buttons.map(function (b) { return b.disabled; }), [false, true]);
+});
+
+test('Zwei Doktoren schützen verschiedene Spieler', function () {
+  var g = mkGame(['werwolf', 'doktor', 'doktor', 'serienmoerder', D, D, D, D, D]);
+  var d = play(g, scripted({ 'p0:Werwolf': T('p4'), 'p1:Doktor': T('p4'), 'p2:Doktor': T('p5'), 'p3:Serienmörder': T('p5') }), function (s) { return s.kind === 'deaths'; });
+  assert.strictEqual(d.deaths.length, 0);
+  E.answer(g, {});
+  var d1 = play(g, scripted(ABSTAIN_ALL), function (s) { return s.kind === 'choose' && s.title === 'Doktor' && s.playerId === 'p1'; });
+  assert.deepStrictEqual(d1.players.disabled, ['p4']);
+  E.answer(g, T('p6'));
+  var d2 = play(g, null, function (s) { return s.kind === 'choose' && s.title === 'Doktor' && s.playerId === 'p2'; });
+  assert.deepStrictEqual(d2.players.disabled, ['p5']);
+});
+
+test('Zwei Jäger sterben in derselben Nacht – jeder schießt selbst', function () {
+  var g = mkGame(['werwolf', 'werwolf', 'jaeger', 'jaeger', 'hexe', D, D, D, D, D]);
+  var shots = [];
+  play(g, function (s) {
+    if (s.kind === 'choose' && s.title === 'Hexe' && s.buttons) return { button: 'poison' };
+    if (s.kind === 'choose' && s.confirmLabel === 'Vergiften') return T('p3');
+    if (s.kind === 'choose' && s.confirmLabel === 'Erschießen') { shots.push(s.playerId); return T(s.playerId === 'p2' ? 'p8' : 'p9'); }
+    return scripted({ '*:Werwolf': T('p2') })(s);
+  }, function (s) { return s.kind === 'discussion' || s.kind === 'gameOver'; });
+  assert.deepStrictEqual(shots, ['p2', 'p3']);
+  assert.strictEqual(pl(g, 'p8').cause, 'Vom Jäger erschossen'); assert.strictEqual(pl(g, 'p9').cause, 'Vom Jäger erschossen');
+  var log = g.log.join('\n');
+  assert.ok(/Clara \(Jäger\) erschießt Ida/.test(log) && /David \(Jäger\) erschießt Jonas/.test(log), log);
+});
+
+test('Zwei Seher sehen unabhängig', function () {
+  var g = mkGame(['werwolf', 'seher', 'seher', 'lykanthrop', D, D]);
+  var infos = {};
+  play(g, function (s) {
+    if (s.kind === 'info' && s.roleId === 'seher') infos[s.playerId] = s.lines.slice(-1)[0];
+    return scripted({ 'p0:Werwolf': T('p5'), 'p1:Seher': T('p0'), 'p2:Seher': T('p3') })(s);
+  }, function (s) { return s.kind === 'deaths'; });
+  assert.strictEqual(infos.p1, 'Anna ist Werwolf.');
+  assert.strictEqual(infos.p2, 'David ist Werwolf.', 'Lykanthrop erscheint als Werwolf');
+});
+
+
+// Jeder Tod muss auf einen konkreten handelnden Spieler (oder Abstimmung/Liebeskummer) zurückführbar sein.
+var BY_ROLE = { jaeger: 'jaeger', raecher: 'raecher', hexe: 'hexe', sm: 'serienmoerder', priest: 'priester', fire: 'pyromane', ritter: 'ritter', girl: 'dorfmaedchen' };
+function checkDeathCause(d, game) {
+  assert.ok(['vote', 'lover', 'wolves'].concat(Object.keys(BY_ROLE)).indexOf(d.by) >= 0, 'unknown death source ' + d.by);
+  var dead = pl(game, d.playerId);
+  assert.ok(!dead.alive);
+  if (d.by === 'vote') { assert.strictEqual(d.byId, null); return; }
+  assert.ok(d.byId != null, 'death needs an acting player');
+  var actor = pl(game, d.byId);
+  assert.ok(actor, 'actor exists');
+  if (d.by === 'lover') { assert.strictEqual(actor.lover, d.playerId); assert.strictEqual(dead.lover, actor.id); return; }
+  if (d.by === 'wolves') { assert.ok(actor.team === 'werwolf' || actor.role === 'weisserwolf', 'wolf attacker'); return; }
+  // Magd kann eine Rolle übernommen haben – Rolle des Handelnden muss zur Ursache passen
+  assert.strictEqual(actor.role, BY_ROLE[d.by], 'actor role for ' + d.by);
+  if (d.by === 'raecher') assert.strictEqual(actor.raecherTarget, d.playerId, 'Rächer zieht nur sein eigenes Ziel mit');
+  if (d.by === 'jaeger' || d.by === 'raecher' || d.by === 'ritter') assert.ok(!actor.alive);
+}
+
 // ---------------------------------------------------------------- fuzz
 console.log('Fuzz');
 test('300 Zufallsspiele mit Zufalls-Bot', function () {
   var seen = {}, results = {}, overs = 0, capped = 0, totalSteps = 0;
   var allIds = R.ROLES.map(function (r) { return r.id; });
-  var seed = 12345;
+  var DUP_IDS = R.ROLES.filter(function (r) { return r.max >= 2 && r.groupSize === 1 && r.id !== 'dorfbewohner'; }).map(function (r) { return r.id; });
+  var dupSeen = {};
+  var seed = +(process.env.FUZZ_SEED || 12345);
   function rand() { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; }
   for (var gi = 0; gi < 300; gi++) {
     var n = 4 + Math.floor(rand() * 15);
@@ -483,6 +580,17 @@ test('300 Zufallsspiele mit Zufalls-Bot', function () {
       trial[force] = r.groupSize;
       if (E.validateSetup(n, trial).ok) rc = trial;
     }
+    // Duplikate jeder Rolle mit max >= 2 erzeugen
+    var dupRole = DUP_IDS[gi % DUP_IDS.length];
+    [dupRole].concat(Object.keys(rc)).forEach(function (id, idx) {
+      var r = R.ROLE_BY_ID[id]; if (r.max < 2 || r.groupSize !== 1 || (idx > 0 && rand() < 0.5)) return;
+      var trial = JSON.parse(JSON.stringify(rc)); trial[id] = Math.min(r.max, (trial[id] || 0) + (trial[id] ? 1 : 2));
+      if (!E.validateSetup(n, trial).ok && idx === 0) { // Platz schaffen: eine andere Nicht-Wolf-Rolle entfernen
+        Object.keys(trial).forEach(function (o) { if (!E.validateSetup(n, trial).ok && o !== id && R.ROLE_BY_ID[o].team !== 'werwolf') delete trial[o]; });
+      }
+      if (E.validateSetup(n, trial).ok) rc = trial;
+    });
+    Object.keys(rc).forEach(function (id) { if (rc[id] >= 2) dupSeen[id] = true; });
     var settings = { hauptmann: rand() < 0.5, tieRule: rand() < 0.5 ? 'none' : 'random', wolvesWinAtParity: rand() < 0.7,
       firstNightKill: rand() < 0.8, revealOnDeath: rand() < 0.7, discussionSeconds: 60 };
     var game = E.createGame({ players: mkPlayers(n), roleCounts: rc, settings: settings, seed: Math.floor(rand() * 1e9) });
@@ -493,6 +601,9 @@ test('300 Zufallsspiele mit Zufalls-Bot', function () {
       try { validateStep(s, game); } catch (e) { e.message += ' | game ' + gi + ' step ' + JSON.stringify(s); throw e; }
       assert.ok(s.id > lastId, 'step ids increase'); assert.ok(!ids[s.id]); ids[s.id] = true; lastId = s.id;
       assert.deepStrictEqual(E.step(game), s, 'idempotent');
+      if (s.kind === 'deaths') s.deaths.forEach(function (d) {
+        try { checkDeathCause(d, game); } catch (e) { e.message += ' | game ' + gi + ' death ' + JSON.stringify(d); throw e; }
+      });
       if (s.kind === 'gameOver') break;
       var resp = {};
       if (s.kind === 'choose') {
@@ -518,6 +629,8 @@ test('300 Zufallsspiele mit Zufalls-Bot', function () {
   }
   var missing = allIds.filter(function (id) { return !seen[id]; });
   assert.deepStrictEqual(missing, [], 'all roles appear');
+  var dupMissing = DUP_IDS.filter(function (id) { return !dupSeen[id]; });
+  assert.deepStrictEqual(dupMissing, [], 'duplicates of every multi role appear');
   console.log('       ' + overs + ' Spiele beendet, ' + capped + ' am 2000-Schritte-Limit, Ø ' + Math.round(totalSteps / 300) + ' Schritte. Sieger: ' + JSON.stringify(results));
   assert.ok(overs >= 280, 'most games finish');
 });
