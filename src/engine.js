@@ -158,6 +158,21 @@
       var p = 0.4 + rand() * 0.5;
       cands2.forEach(function (id) { if (can(id) && rand() < p) add(id); });
     }
+    if (opts.noVillagers) {
+      // Keine Dorfbewohner: Restplätze mit Rollen aus dem Pool füllen (erst Nicht-Wölfe, dann Wölfe)
+      var fill = shuffleWith(pool.filter(function (id) { return BY(id).team !== 'werwolf'; }), rand).concat(shuffleWith(wolfIds.slice(), rand));
+      var guard = 0;
+      while (used < n && guard++ < 500) {
+        var wolvesNow2 = 0; Object.keys(counts).forEach(function (id) { if (BY(id).team === 'werwolf') wolvesNow2 += counts[id]; });
+        var wolfCap = Math.max(1, Math.floor(n / 3));
+        var okId = function (id) { return can(id) && (BY(id).team !== 'werwolf' || wolvesNow2 < wolfCap); };
+        var next = fill.filter(function (id) { return okId(id) && (BY(id).team !== 'solo' || solos < (n < 9 ? 1 : 2)); })[0];
+        if (!next) next = fill.filter(okId)[0];
+        if (!next) break;
+        add(next);
+        fill.push(fill.splice(fill.indexOf(next), 1)[0]);
+      }
+    }
     return counts;
   }
 

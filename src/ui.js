@@ -306,11 +306,11 @@
     var random = S.setup.random;
     var isDorf = r.id === 'dorfbewohner';
     var c = isDorf ? v.villagers : (S.setup.counts[r.id] || 0);
-    var on = random ? (isDorf || r.id === 'werwolf' || S.setup.poolOff.indexOf(r.id) === -1) : c > 0;
+    var on = random ? (r.id === 'werwolf' || S.setup.poolOff.indexOf(r.id) === -1) : c > 0;
     var lp = ' data-lp="' + r.id + '"';
     var controls;
     if (random) {
-      controls = '<div class="rpool">' + (isDorf ? 'Rest' : r.id === 'werwolf' ? 'Immer' : on ? 'Im Pool' : 'Aus') + '</div>';
+      controls = '<div class="rpool">' + (isDorf ? (on ? 'Rest' : 'Aus') : r.id === 'werwolf' ? 'Immer' : on ? 'Im Pool' : 'Aus') + '</div>';
     } else if (isDorf) {
       controls = '<div class="rcount rest"><span class="num">' + c + '</span><span class="rest-l">Rest</span></div>';
     } else {
@@ -336,6 +336,7 @@
     var status;
     if (random) {
       var pc = poolIds().length; status = n + ' Spieler · ' + pc + (pc === 1 ? ' Rolle' : ' Rollen') + ' im Pool';
+      if (S.setup.poolOff.indexOf('dorfbewohner') !== -1) status += ' · ohne Dorfbewohner (reicht der Pool nicht, füllen Dorfbewohner auf)';
     } else {
       var y = sumCounts(cleanCounts(S.setup.counts));
       status = n + ' Spieler · ' + y + ' Rolle' + (y === 1 ? '' : 'n') + ' · ' + v.villagers + ' Dorfbewohner';
@@ -742,7 +743,7 @@
     var players = (playersOverride || S.players).map(function (p) { return { id: p.id, name: p.name, avatar: p.avatar }; });
     var n = players.length, counts;
     try {
-      counts = S.setup.random ? E.randomRoles(n, { mode: S.setup.mode, pool: poolIds() }) : cleanCounts(S.setup.counts);
+      counts = S.setup.random ? E.randomRoles(n, { mode: S.setup.mode, pool: poolIds(), noVillagers: S.setup.poolOff.indexOf('dorfbewohner') !== -1 }) : cleanCounts(S.setup.counts);
       var v = E.validateSetup(n, cleanCounts(counts));
       if (!v.ok) { dialog({ title: 'So geht es noch nicht', list: v.errors, ok: 'OK' }); return; }
       var game = E.createGame({ players: players, roleCounts: cleanCounts(counts), settings: Object.assign({}, S.settings) });
@@ -825,11 +826,11 @@
       S.setup.counts[id] = Math.max(0, c - (r.groupSize || 1)); saveSetup(); haptic(8); render();
     },
     poolAll: function (v) {
-      S.setup.poolOff = v === 'on' ? [] : roles().filter(function (r) { return r.id !== 'dorfbewohner' && r.id !== 'werwolf'; }).map(function (r) { return r.id; });
+      S.setup.poolOff = v === 'on' ? [] : roles().filter(function (r) { return r.id !== 'werwolf'; }).map(function (r) { return r.id; });
       saveSetup(); haptic(8); render();
     },
     togglePool: function (id) {
-      if (id === 'dorfbewohner' || id === 'werwolf') { toast(id === 'werwolf' ? 'Werwölfe sind immer dabei.' : 'Dorfbewohner füllen den Rest auf.'); return; }
+      if (id === 'werwolf') { toast('Werwölfe sind immer dabei.'); return; }
       var i = S.setup.poolOff.indexOf(id);
       if (i === -1) S.setup.poolOff.push(id); else S.setup.poolOff.splice(i, 1);
       saveSetup(); haptic(8); render();
