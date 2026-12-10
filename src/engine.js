@@ -195,8 +195,14 @@
         alive: true, revealed: false, cause: null, notes: [], introDone: false, roleChanged: false,
         lover: null, enchantedBy: [], dousedBy: [], lives: role === 'alte' ? 1 : 0,
         heal: true, poison: true, lastProtected: null, raecherTarget: null, model: null,
-        used: false, prinzUsed: false, noVote: false, foxLost: false, dogChosen: false
+        used: false, prinzUsed: false, noVote: false, foxLost: false, dogChosen: false, bounty: null
       });
+    });
+    // Kopfgeldjäger: festes Zufallsziel für das ganze Spiel
+    game.players.forEach(function (k) {
+      if (k.role !== 'kopfgeld') return;
+      var others = game.players.filter(function (q) { return q.id !== k.id; });
+      if (others.length) k.bounty = others[Math.floor(rnd(game) * others.length)].id;
     });
     game.log.push('Spielbeginn mit ' + plist.length + ' Spielern.');
     advance(game);
@@ -230,6 +236,7 @@
       }
     }
     if (isWolfVoter(p)) lines.push(wolfLine(game, p));
+    if (p.role === 'kopfgeld' && p.team === 'solo' && p.bounty) lines.push('Dein Ziel: ' + nm(game, p.bounty) + '. Bring das Dorf dazu, ' + nm(game, p.bounty) + ' hinzurichten.');
     lines = lines.concat(p.notes);
     p.notes = [];
     if (p.alive) p.enchantedBy.forEach(function (rfId) {
@@ -250,8 +257,8 @@
 
   function chooseStep(p, o) {
     return {
-      kind: 'choose', theme: o.theme || 'role', title: o.title || roleName(o.roleId || p.role),
-      text: o.text || '', playerId: p.id, roleId: o.roleId || p.role,
+      kind: 'choose', theme: o.theme || 'role', title: o.title || roleName(('roleId' in o ? o.roleId : null) || p.role),
+      text: o.text || '', playerId: p.id, roleId: ('roleId' in o) ? o.roleId : p.role,
       info: o.info || [], players: o.players || null, buttons: o.buttons || null,
       votes: o.votes || null, confirmLabel: o.confirmLabel || 'Auswählen',
       skipLabel: o.skipLabel || null
@@ -320,7 +327,9 @@
       var text = 'Wähle einen Spieler aus, der umgebracht werden soll. Die anderen Werwölfe können deine Wahl sehen. Bei Stimmengleichheit wird ein zufälliges Opfer ausgewählt.';
       if (game.night.rounds > 1) text = (it.round === 0 ? 'Das Wolfsjunge ist tot – heute Nacht tötet ihr zwei Opfer. Erstes Opfer: ' : 'Zweites Opfer: ') + text;
       var wr = (WOLF_ROLES.indexOf(p.role) >= 0 || p.role === 'weisserwolf') ? p.role : 'werwolf';
-      return chooseStep(p, { roleId: wr, title: 'Werwolf', text: text, info: [wolfLine(game, p)], players: popt(opts, 1, 1),
+      var prev = game.night.wolfVotes[it.round].filter(function (v) { return v.voterId !== p.id; });
+      var winfo = [wolfLine(game, p)].concat(prev.length ? prev.map(function (v) { return nm(game, v.voterId) + ' hat ' + nm(game, v.targetId) + ' gewählt.'; }) : ['Du stimmst als Erster ab.']);
+      return chooseStep(p, { roleId: wr, title: 'Werwolf', text: text, info: winfo, players: popt(opts, 1, 1),
         votes: clone(game.night.wolfVotes[it.round]), confirmLabel: 'Umbringen' });
     },
     done: function (game, p, it, resp) {
@@ -579,7 +588,7 @@
   ACT.elect = {
     build: function (game, p) {
       var opts = livingIds(game, null);
-      return chooseStep(p, { theme: 'day', title: 'Hauptmannwahl', text: 'Wähle geheim, wer Hauptmann werden soll. Die Stimme des Hauptmanns zählt bei Abstimmungen doppelt.', players: popt(opts, 1, 1), confirmLabel: 'Wählen', skipLabel: 'Enthaltung' });
+      return chooseStep(p, { roleId: null, theme: 'day', title: 'Hauptmannwahl', text: 'Wähle geheim, wer Hauptmann werden soll. Die Stimme des Hauptmanns zählt bei Abstimmungen doppelt.', players: popt(opts, 1, 1), confirmLabel: 'Wählen', skipLabel: 'Enthaltung' });
     },
     done: function (game, p, it, resp) { if (resp.targets) game.electVotes.push({ voterId: p.id, targetId: resp.targets[0] }); }
   };
@@ -589,10 +598,10 @@
       var info = [];
       if (game.captain === p.id) info.push('Du bist Hauptmann – deine Stimme zählt doppelt.');
       if (p.role === 'pazifist' && hasPower(game, p)) {
-        return chooseStep(p, { theme: 'day', title: 'Abstimmung', text: 'Wen soll das Dorf hinrichten? Als Pazifist darfst du nur „Enthaltung“ wählen.', info: info,
+        return chooseStep(p, { roleId: null, theme: 'day', title: 'Abstimmung', text: 'Wen soll das Dorf hinrichten? Als Pazifist darfst du nur „Enthaltung“ wählen.', info: info,
           buttons: [{ id: 'abstain', label: 'Enthaltung', icon: 'check', disabled: false }], confirmLabel: 'Abstimmen' });
       }
-      return chooseStep(p, { theme: 'day', title: 'Abstimmung', text: 'Wen soll das Dorf hinrichten?', info: info, players: popt(opts, 1, 1), confirmLabel: 'Abstimmen', skipLabel: 'Enthaltung' });
+      return chooseStep(p, { roleId: null, theme: 'day', title: 'Abstimmung', text: 'Wen soll das Dorf hinrichten?', info: info, players: popt(opts, 1, 1), confirmLabel: 'Abstimmen', skipLabel: 'Enthaltung' });
     },
     done: function (game, p, it, resp) { if (resp.targets) game.votes.push({ voterId: p.id, targetId: resp.targets[0] }); }
   };
@@ -632,6 +641,11 @@
       log(game, p.name + ' stirbt (' + d.cause + ', ' + roleName(p.role) + ').');
       if (p.role === 'engel' && p.team === 'solo' && game.engelOpen && !game.instantWin) game.instantWin = { team: 'engel', ids: [p.id] };
       if (p.role === 'gerber' && d.by === 'vote' && !game.instantWin) game.instantWin = { team: 'gerber', ids: [p.id] };
+      game.players.forEach(function (k) {
+        if (k.role !== 'kopfgeld' || k.team !== 'solo' || k.bounty !== p.id) return;
+        if (d.by === 'vote' && k.alive && k.id !== p.id) { if (!game.instantWin) game.instantWin = { team: 'kopfgeld', ids: [k.id] }; }
+        else if (k.alive) { k.team = 'dorf'; k.notes.push('Dein Ziel ' + p.name + ' ist nicht durch das Dorf gestorben. Du spielst ab jetzt für das Dorf.'); log(game, k.name + ' (Kopfgeldjäger) hat sein Ziel verloren und spielt für das Dorf.'); }
+      });
       if (p.team === 'werwolf') game.wolfDied = true;
       if (p.role === 'wolfsjunges') game.wolfRoundsNext = 2;
       if (p.lover) { var l = P(game, p.lover); if (l && l.alive) q.push({ pid: l.id, cause: C.lover, by: 'lover', byId: p.id }); }

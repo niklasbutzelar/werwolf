@@ -457,3 +457,8 @@ h1, h2, h3, p { margin: 0; }
 }
 @media (min-height: 760px) { .hero-icon { width: 128px; height: 128px; } }
 @media (max-width: 380px) { .start-row { flex-direction: column; gap: 10px; } .btn-pill.glass { min-height: 48px; } .start-title { font-size: 40px; } }
+
+.poolbar{display:flex;gap:10px;margin:4px 0 14px}
+.btn-chip{flex:1;min-height:44px;border:2px solid #3f51b5;background:#fff;color:#3f51b5;border-radius:22px;font:inherit;font-weight:800;font-size:15px;cursor:pointer}
+.btn-chip:active{background:#e8eaf6}
+.btn-chip:focus-visible{outline:3px solid #e9527e;outline-offset:2px}

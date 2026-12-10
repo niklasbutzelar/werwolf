@@ -335,7 +335,7 @@
     }).join('');
     var status;
     if (random) {
-      status = n + ' Spieler · ' + poolIds().length + ' Rollen im Pool';
+      var pc = poolIds().length; status = n + ' Spieler · ' + pc + (pc === 1 ? ' Rolle' : ' Rollen') + ' im Pool';
     } else {
       var y = sumCounts(cleanCounts(S.setup.counts));
       status = n + ' Spieler · ' + y + ' Rolle' + (y === 1 ? '' : 'n') + ' · ' + v.villagers + ' Dorfbewohner';
@@ -346,7 +346,9 @@
       '<p class="hint left">' + (S.setup.mode === 'balanced'
         ? 'Etwa ein Werwolf pro vier Spieler, die Rollen gleichen sich aus.'
         : 'Alles ist möglich. Mindestens ein Werwolf ist dabei.') +
-      ' Tippe auf eine Rolle, um sie aus dem Pool zu nehmen. Niemand erfährt, welche Rollen im Spiel sind.</p>' : '';
+      ' Tippe auf eine Rolle, um sie aus dem Pool zu nehmen. Niemand erfährt, welche Rollen im Spiel sind.</p>' +
+      '<div class="poolbar"><button class="btn-chip" data-act="poolAll" data-arg="on">Alle auswählen</button>' +
+      '<button class="btn-chip" data-act="poolAll" data-arg="off">Alle abwählen</button></div>' : '';
     return {
       cls: 't-page',
       html: header({ left: backBtn('toPlayers', 'Spieler'), title: 'Rollen', right: iconBtn('lexikon', 'book', 'Rollen-Lexikon') }) +
@@ -821,6 +823,10 @@
       var r = roleById(id); if (!r) return;
       var c = S.setup.counts[id] || 0; if (c <= 0) return;
       S.setup.counts[id] = Math.max(0, c - (r.groupSize || 1)); saveSetup(); haptic(8); render();
+    },
+    poolAll: function (v) {
+      S.setup.poolOff = v === 'on' ? [] : roles().filter(function (r) { return r.id !== 'dorfbewohner' && r.id !== 'werwolf'; }).map(function (r) { return r.id; });
+      saveSetup(); haptic(8); render();
     },
     togglePool: function (id) {
       if (id === 'dorfbewohner' || id === 'werwolf') { toast(id === 'werwolf' ? 'Werwölfe sind immer dabei.' : 'Dorfbewohner füllen den Rest auf.'); return; }

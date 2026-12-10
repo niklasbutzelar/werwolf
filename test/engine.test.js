@@ -36,7 +36,8 @@ function validateStep(s, game) {
       assert.ok(pids.indexOf(s.playerId) >= 0); assert.ok(isStr(s.button) && s.button.indexOf('Ich bin ') === 0); break;
     case 'choose': {
       assert.ok(pids.indexOf(s.playerId) >= 0, 'choose playerId');
-      assert.ok(R.ROLE_BY_ID[s.roleId], 'choose roleId ' + s.roleId);
+      if (s.title === 'Abstimmung' || s.title === 'Hauptmannwahl') assert.strictEqual(s.roleId, null, 'Abstimmung zeigt keine Rolle');
+      else assert.ok(R.ROLE_BY_ID[s.roleId], 'choose roleId ' + s.roleId);
       assert.ok(Array.isArray(s.info) && s.info.every(isStr), 'info');
       assert.ok((s.players == null) !== (s.buttons == null), 'exactly one of players/buttons');
       assert.ok(isStr(s.confirmLabel), 'confirmLabel');
@@ -125,7 +126,7 @@ console.log('Rollen');
 test('ROLES: alle IDs aus dem Vertrag, korrekte Felder', function () {
   var ids = ['dorfbewohner', 'werwolf', 'seher', 'hexe', 'doktor', 'jaeger', 'amor', 'raecher', 'seherlehrling', 'pazifist', 'priester', 'dorfmaedchen', 'dorfdepp', 'alte',
     'suendenbock', 'leibwaechter', 'baerenfuehrer', 'ritter', 'fuchs', 'schwestern', 'brueder', 'magd', 'prinz', 'richter', 'lykanthrop', 'verfluchter',
-    'wolfsjunges', 'urwolf', 'grosserwolf', 'wolfshund', 'wildeskind', 'weisserwolf', 'pyromane', 'rattenfaenger', 'serienmoerder', 'engel', 'gerber'];
+    'wolfsjunges', 'urwolf', 'grosserwolf', 'wolfshund', 'wildeskind', 'weisserwolf', 'pyromane', 'rattenfaenger', 'serienmoerder', 'engel', 'gerber', 'kopfgeld'];
   assert.deepStrictEqual(R.ROLES.map(function (r) { return r.id; }), ids);
   R.ROLES.forEach(function (r) {
     assert.ok(r.name && r.short && r.long && r.long.length > 60, r.id);
@@ -318,6 +319,39 @@ test('Gerber gewinnt bei Hinrichtung', function () {
   var g = mkGame(['werwolf', 'gerber', 'dorfbewohner', 'dorfbewohner', 'dorfbewohner', 'dorfbewohner']);
   var end = play(g, scripted({ 'p0:Werwolf': T('p2'), '*:Abstimmung': function (s) { return s.playerId === 'p1' ? T('p0') : T('p1'); } }));
   assert.strictEqual(end.winnerTeam, 'gerber'); assert.deepStrictEqual(end.winnerIds, ['p1']);
+});
+
+test('Narr heißt Narr', function () { assert.strictEqual(R.ROLE_BY_ID.gerber.name, 'Narr'); });
+
+test('Kopfgeldjäger: festes Ziel, gewinnt bei Hinrichtung des Ziels', function () {
+  var g = mkGame(['werwolf', 'kopfgeld', 'dorfbewohner', 'dorfbewohner', 'dorfbewohner', 'dorfbewohner']);
+  var k = pl(g, 'p1'); var target = k.bounty;
+  assert.ok(target && target !== 'p1');
+  var sawLine = false;
+  var end = play(g, function (s) {
+    if (s.playerId === 'p1' && s.kind === 'choose' && (s.info || []).some(function (l) { return l.indexOf('Dein Ziel: ') === 0; })) sawLine = true;
+    if (s.kind === 'choose' && s.title === 'Werwolf') { var o = s.players.options.filter(function (id) { return id !== target && id !== 'p1'; }); return T(o[0]); }
+    if (s.kind === 'choose' && s.title === 'Abstimmung') { assert.strictEqual(s.roleId, null); return T(s.playerId === target ? s.players.options.filter(function (x) { return x !== target; })[0] : target); }
+    return defaultAnswer(s);
+  });
+  assert.ok(sawLine, 'Kopfgeldjäger sieht sein Ziel');
+  assert.strictEqual(pl(g, 'p1').bounty, target, 'Ziel bleibt das ganze Spiel gleich');
+  assert.strictEqual(end.winnerTeam, 'kopfgeld');
+  assert.deepStrictEqual(end.winnerIds, ['p1']);
+});
+
+test('Kopfgeldjäger: Ziel stirbt nachts → spielt für das Dorf', function () {
+  for (var seed = 1; seed < 40; seed++) {
+    var g = mkGame(['werwolf', 'kopfgeld', 'dorfbewohner', 'dorfbewohner', 'dorfbewohner', 'dorfbewohner', 'dorfbewohner'], null, seed);
+    var target = pl(g, 'p1').bounty; if (target === 'p0') continue;
+    play(g, function (s) {
+      if (s.kind === 'choose' && s.title === 'Werwolf') return T(target);
+      return defaultAnswer(s);
+    }, function () { return !pl(g, target).alive; });
+    assert.strictEqual(pl(g, 'p1').team, 'dorf');
+    return;
+  }
+  assert.fail('kein passender Seed');
 });
 
 test('Prinz überlebt die Hinrichtung', function () {

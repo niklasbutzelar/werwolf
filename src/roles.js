@@ -124,9 +124,12 @@
     R('engel', 'Engel', 'solo', 'solo', -2, 1, 1,
       'Gewinnt, wenn er in der ersten Nacht oder bei der ersten Abstimmung stirbt.',
       'Der Engel will so schnell wie möglich in den Himmel. Stirbt er in der ersten Nacht oder wird er bei der ersten Abstimmung hingerichtet, gewinnt er sofort allein. Überlebt er beides, wird er zu einem normalen Dorfbewohner und spielt für das Dorf.'),
-    R('gerber', 'Gerber', 'solo', 'solo', -2, 1, 1,
-      'Gewinnt, wenn er vom Dorf hingerichtet wird.',
-      'Der Gerber ist seines Lebens überdrüssig. Wird er vom Dorf hingerichtet, gewinnt er sofort allein. Stirbt er anders oder überlebt er das Spiel, hat er verloren – er zählt auch nicht zum Dorf.')
+    R('gerber', 'Narr', 'solo', 'solo', -2, 1, 1,
+      'Will vom Dorf hingerichtet werden – dann gewinnt er.',
+      'Der Narr möchte am Tag vom Dorf hingerichtet werden. Schafft er das, gewinnt er sofort allein. Stirbt er auf andere Weise oder überlebt er das Spiel, hat er verloren – er zählt nicht zum Dorf.'),
+    R('kopfgeld', 'Kopfgeldjäger', 'solo', 'solo', -2, 1, 1,
+      'Hat ein festes Ziel und gewinnt, wenn das Dorf es hinrichtet.',
+      'Der Kopfgeldjäger bekommt zu Spielbeginn ein zufälliges Ziel, das für das ganze Spiel gilt. Wird sein Ziel am Tag vom Dorf hingerichtet, während er noch lebt, gewinnt er sofort allein. Stirbt das Ziel auf andere Weise, kann er nicht mehr gewinnen und spielt ab dann für das Dorf.')
   ];
 
   var BY = {};

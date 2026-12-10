@@ -477,6 +477,11 @@ h1, h2, h3, p { margin: 0; }
 @media (min-height: 760px) { .hero-icon { width: 128px; height: 128px; } }
 @media (max-width: 380px) { .start-row { flex-direction: column; gap: 10px; } .btn-pill.glass { min-height: 48px; } .start-title { font-size: 40px; } }
 
+.poolbar{display:flex;gap:10px;margin:4px 0 14px}
+.btn-chip{flex:1;min-height:44px;border:2px solid #3f51b5;background:#fff;color:#3f51b5;border-radius:22px;font:inherit;font-weight:800;font-size:15px;cursor:pointer}
+.btn-chip:active{background:#e8eaf6}
+.btn-chip:focus-visible{outline:3px solid #e9527e;outline-offset:2px}
+
 </style>
 </head>
 <body>
@@ -613,9 +618,12 @@ h1, h2, h3, p { margin: 0; }
     R('engel', 'Engel', 'solo', 'solo', -2, 1, 1,
       'Gewinnt, wenn er in der ersten Nacht oder bei der ersten Abstimmung stirbt.',
       'Der Engel will so schnell wie möglich in den Himmel. Stirbt er in der ersten Nacht oder wird er bei der ersten Abstimmung hingerichtet, gewinnt er sofort allein. Überlebt er beides, wird er zu einem normalen Dorfbewohner und spielt für das Dorf.'),
-    R('gerber', 'Gerber', 'solo', 'solo', -2, 1, 1,
-      'Gewinnt, wenn er vom Dorf hingerichtet wird.',
-      'Der Gerber ist seines Lebens überdrüssig. Wird er vom Dorf hingerichtet, gewinnt er sofort allein. Stirbt er anders oder überlebt er das Spiel, hat er verloren – er zählt auch nicht zum Dorf.')
+    R('gerber', 'Narr', 'solo', 'solo', -2, 1, 1,
+      'Will vom Dorf hingerichtet werden – dann gewinnt er.',
+      'Der Narr möchte am Tag vom Dorf hingerichtet werden. Schafft er das, gewinnt er sofort allein. Stirbt er auf andere Weise oder überlebt er das Spiel, hat er verloren – er zählt nicht zum Dorf.'),
+    R('kopfgeld', 'Kopfgeldjäger', 'solo', 'solo', -2, 1, 1,
+      'Hat ein festes Ziel und gewinnt, wenn das Dorf es hinrichtet.',
+      'Der Kopfgeldjäger bekommt zu Spielbeginn ein zufälliges Ziel, das für das ganze Spiel gilt. Wird sein Ziel am Tag vom Dorf hingerichtet, während er noch lebt, gewinnt er sofort allein. Stirbt das Ziel auf andere Weise, kann er nicht mehr gewinnen und spielt ab dann für das Dorf.')
   ];
 
   var BY = {};
@@ -1011,9 +1019,24 @@ h1, h2, h3, p { margin: 0; }
       p('M16 42 Q26 44 34 50 M20 56 Q28 56 36 56 M84 42 Q74 44 66 50 M80 56 Q72 56 64 56', 'stroke-width="2"'),
 
     gerber:
-      p('M28 14 Q50 22 72 14 L76 26 Q90 28 88 40 Q78 50 82 62 Q92 72 82 86 L66 80 Q50 90 34 80 L18 86 Q8 72 18 62 Q22 50 12 40 Q10 28 24 26 Z') +
-      p('M32 26 Q50 32 68 26 Q76 36 72 50 Q70 62 74 72 Q50 82 26 72 Q30 62 28 50 Q24 36 32 26 Z', 'stroke-dasharray="3 5" stroke-width="2"') +
-      dot(28, 14, 2.5) + dot(72, 14, 2.5) + dot(18, 86, 2.5) + dot(82, 86, 2.5)
+      // Narr: Narrenstab mit Schellenkappen-Kopf
+      p('M50 52 L50 94') + p('M42 94 L58 94') +
+      c(50, 42, 11) +
+      p('M44 40 Q46 38 48 40 M52 40 Q54 38 56 40') + p('M45 46 Q50 50 55 46') +
+      p('M39 36 Q30 18 14 20 Q26 26 32 36') +
+      p('M43 32 Q50 10 50 6 Q54 18 57 32') +
+      p('M61 36 Q70 18 86 20 Q74 26 68 36') +
+      c(14, 20, 4) + c(50, 6, 4) + c(86, 20, 4) +
+      p('M38 56 Q50 62 62 56 L58 64 Q50 68 42 64 Z'),
+
+    kopfgeld:
+      // Kopfgeldjäger: Steckbrief mit Fadenkreuz
+      p('M22 10 L78 10 L78 90 L22 90 Z') +
+      p('M30 20 L70 20', 'stroke-width="2"') +
+      c(50, 52, 20) + c(50, 52, 8) +
+      p('M50 26 L50 38 M50 66 L50 78 M24 52 L36 52 M64 52 L76 52') +
+      p('M32 84 L68 84', 'stroke-width="2"') +
+      dot(28, 14, 2) + dot(72, 14, 2)
   };
 
   function role(id) {
@@ -1514,8 +1537,14 @@ h1, h2, h3, p { margin: 0; }
         alive: true, revealed: false, cause: null, notes: [], introDone: false, roleChanged: false,
         lover: null, enchantedBy: [], dousedBy: [], lives: role === 'alte' ? 1 : 0,
         heal: true, poison: true, lastProtected: null, raecherTarget: null, model: null,
-        used: false, prinzUsed: false, noVote: false, foxLost: false, dogChosen: false
+        used: false, prinzUsed: false, noVote: false, foxLost: false, dogChosen: false, bounty: null
       });
+    });
+    // Kopfgeldjäger: festes Zufallsziel für das ganze Spiel
+    game.players.forEach(function (k) {
+      if (k.role !== 'kopfgeld') return;
+      var others = game.players.filter(function (q) { return q.id !== k.id; });
+      if (others.length) k.bounty = others[Math.floor(rnd(game) * others.length)].id;
     });
     game.log.push('Spielbeginn mit ' + plist.length + ' Spielern.');
     advance(game);
@@ -1549,6 +1578,7 @@ h1, h2, h3, p { margin: 0; }
       }
     }
     if (isWolfVoter(p)) lines.push(wolfLine(game, p));
+    if (p.role === 'kopfgeld' && p.team === 'solo' && p.bounty) lines.push('Dein Ziel: ' + nm(game, p.bounty) + '. Bring das Dorf dazu, ' + nm(game, p.bounty) + ' hinzurichten.');
     lines = lines.concat(p.notes);
     p.notes = [];
     if (p.alive) p.enchantedBy.forEach(function (rfId) {
@@ -1569,8 +1599,8 @@ h1, h2, h3, p { margin: 0; }
 
   function chooseStep(p, o) {
     return {
-      kind: 'choose', theme: o.theme || 'role', title: o.title || roleName(o.roleId || p.role),
-      text: o.text || '', playerId: p.id, roleId: o.roleId || p.role,
+      kind: 'choose', theme: o.theme || 'role', title: o.title || roleName(('roleId' in o ? o.roleId : null) || p.role),
+      text: o.text || '', playerId: p.id, roleId: ('roleId' in o) ? o.roleId : p.role,
       info: o.info || [], players: o.players || null, buttons: o.buttons || null,
       votes: o.votes || null, confirmLabel: o.confirmLabel || 'Auswählen',
       skipLabel: o.skipLabel || null
@@ -1898,7 +1928,7 @@ h1, h2, h3, p { margin: 0; }
   ACT.elect = {
     build: function (game, p) {
       var opts = livingIds(game, null);
-      return chooseStep(p, { theme: 'day', title: 'Hauptmannwahl', text: 'Wähle geheim, wer Hauptmann werden soll. Die Stimme des Hauptmanns zählt bei Abstimmungen doppelt.', players: popt(opts, 1, 1), confirmLabel: 'Wählen', skipLabel: 'Enthaltung' });
+      return chooseStep(p, { roleId: null, theme: 'day', title: 'Hauptmannwahl', text: 'Wähle geheim, wer Hauptmann werden soll. Die Stimme des Hauptmanns zählt bei Abstimmungen doppelt.', players: popt(opts, 1, 1), confirmLabel: 'Wählen', skipLabel: 'Enthaltung' });
     },
     done: function (game, p, it, resp) { if (resp.targets) game.electVotes.push({ voterId: p.id, targetId: resp.targets[0] }); }
   };
@@ -1908,10 +1938,10 @@ h1, h2, h3, p { margin: 0; }
       var info = [];
       if (game.captain === p.id) info.push('Du bist Hauptmann – deine Stimme zählt doppelt.');
       if (p.role === 'pazifist' && hasPower(game, p)) {
-        return chooseStep(p, { theme: 'day', title: 'Abstimmung', text: 'Wen soll das Dorf hinrichten? Als Pazifist darfst du nur „Enthaltung“ wählen.', info: info,
+        return chooseStep(p, { roleId: null, theme: 'day', title: 'Abstimmung', text: 'Wen soll das Dorf hinrichten? Als Pazifist darfst du nur „Enthaltung“ wählen.', info: info,
           buttons: [{ id: 'abstain', label: 'Enthaltung', icon: 'check', disabled: false }], confirmLabel: 'Abstimmen' });
       }
-      return chooseStep(p, { theme: 'day', title: 'Abstimmung', text: 'Wen soll das Dorf hinrichten?', info: info, players: popt(opts, 1, 1), confirmLabel: 'Abstimmen', skipLabel: 'Enthaltung' });
+      return chooseStep(p, { roleId: null, theme: 'day', title: 'Abstimmung', text: 'Wen soll das Dorf hinrichten?', info: info, players: popt(opts, 1, 1), confirmLabel: 'Abstimmen', skipLabel: 'Enthaltung' });
     },
     done: function (game, p, it, resp) { if (resp.targets) game.votes.push({ voterId: p.id, targetId: resp.targets[0] }); }
   };
@@ -1951,6 +1981,11 @@ h1, h2, h3, p { margin: 0; }
       log(game, p.name + ' stirbt (' + d.cause + ', ' + roleName(p.role) + ').');
       if (p.role === 'engel' && p.team === 'solo' && game.engelOpen && !game.instantWin) game.instantWin = { team: 'engel', ids: [p.id] };
       if (p.role === 'gerber' && d.by === 'vote' && !game.instantWin) game.instantWin = { team: 'gerber', ids: [p.id] };
+      game.players.forEach(function (k) {
+        if (k.role !== 'kopfgeld' || k.team !== 'solo' || k.bounty !== p.id) return;
+        if (d.by === 'vote' && k.alive && k.id !== p.id) { if (!game.instantWin) game.instantWin = { team: 'kopfgeld', ids: [k.id] }; }
+        else if (k.alive) { k.team = 'dorf'; k.notes.push('Dein Ziel ' + p.name + ' ist nicht durch das Dorf gestorben. Du spielst ab jetzt für das Dorf.'); log(game, k.name + ' (Kopfgeldjäger) hat sein Ziel verloren und spielt für das Dorf.'); }
+      });
       if (p.team === 'werwolf') game.wolfDied = true;
       if (p.role === 'wolfsjunges') game.wolfRoundsNext = 2;
       if (p.lover) { var l = P(game, p.lover); if (l && l.alive) q.push({ pid: l.id, cause: C.lover, by: 'lover', byId: p.id }); }
@@ -2747,7 +2782,7 @@ h1, h2, h3, p { margin: 0; }
     }).join('');
     var status;
     if (random) {
-      status = n + ' Spieler · ' + poolIds().length + ' Rollen im Pool';
+      var pc = poolIds().length; status = n + ' Spieler · ' + pc + (pc === 1 ? ' Rolle' : ' Rollen') + ' im Pool';
     } else {
       var y = sumCounts(cleanCounts(S.setup.counts));
       status = n + ' Spieler · ' + y + ' Rolle' + (y === 1 ? '' : 'n') + ' · ' + v.villagers + ' Dorfbewohner';
@@ -2758,7 +2793,9 @@ h1, h2, h3, p { margin: 0; }
       '<p class="hint left">' + (S.setup.mode === 'balanced'
         ? 'Etwa ein Werwolf pro vier Spieler, die Rollen gleichen sich aus.'
         : 'Alles ist möglich. Mindestens ein Werwolf ist dabei.') +
-      ' Tippe auf eine Rolle, um sie aus dem Pool zu nehmen. Niemand erfährt, welche Rollen im Spiel sind.</p>' : '';
+      ' Tippe auf eine Rolle, um sie aus dem Pool zu nehmen. Niemand erfährt, welche Rollen im Spiel sind.</p>' +
+      '<div class="poolbar"><button class="btn-chip" data-act="poolAll" data-arg="on">Alle auswählen</button>' +
+      '<button class="btn-chip" data-act="poolAll" data-arg="off">Alle abwählen</button></div>' : '';
     return {
       cls: 't-page',
       html: header({ left: backBtn('toPlayers', 'Spieler'), title: 'Rollen', right: iconBtn('lexikon', 'book', 'Rollen-Lexikon') }) +
@@ -3233,6 +3270,10 @@ h1, h2, h3, p { margin: 0; }
       var r = roleById(id); if (!r) return;
       var c = S.setup.counts[id] || 0; if (c <= 0) return;
       S.setup.counts[id] = Math.max(0, c - (r.groupSize || 1)); saveSetup(); haptic(8); render();
+    },
+    poolAll: function (v) {
+      S.setup.poolOff = v === 'on' ? [] : roles().filter(function (r) { return r.id !== 'dorfbewohner' && r.id !== 'werwolf'; }).map(function (r) { return r.id; });
+      saveSetup(); haptic(8); render();
     },
     togglePool: function (id) {
       if (id === 'dorfbewohner' || id === 'werwolf') { toast(id === 'werwolf' ? 'Werwölfe sind immer dabei.' : 'Dorfbewohner füllen den Rest auf.'); return; }
