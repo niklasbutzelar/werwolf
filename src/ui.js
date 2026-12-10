@@ -336,7 +336,7 @@
     var status;
     if (random) {
       var pc = poolIds().length; status = n + ' Spieler · ' + pc + (pc === 1 ? ' Rolle' : ' Rollen') + ' im Pool';
-      if (S.setup.poolOff.indexOf('dorfbewohner') !== -1) status += ' · ohne Dorfbewohner (reicht der Pool nicht, füllen Dorfbewohner auf)';
+      if (S.setup.poolOff.indexOf('dorfbewohner') !== -1) status += ' · ohne Dorfbewohner (Rollen können mehrfach vorkommen)';
     } else {
       var y = sumCounts(cleanCounts(S.setup.counts));
       status = n + ' Spieler · ' + y + ' Rolle' + (y === 1 ? '' : 'n') + ' · ' + v.villagers + ' Dorfbewohner';
@@ -744,9 +744,9 @@
     var n = players.length, counts;
     try {
       counts = S.setup.random ? E.randomRoles(n, { mode: S.setup.mode, pool: poolIds(), noVillagers: S.setup.poolOff.indexOf('dorfbewohner') !== -1 }) : cleanCounts(S.setup.counts);
-      var v = E.validateSetup(n, cleanCounts(counts));
+      var v = E.validateSetup(n, cleanCounts(counts), { ignoreMax: !!S.setup.random });
       if (!v.ok) { dialog({ title: 'So geht es noch nicht', list: v.errors, ok: 'OK' }); return; }
-      var game = E.createGame({ players: players, roleCounts: cleanCounts(counts), settings: Object.assign({}, S.settings) });
+      var game = E.createGame({ players: players, roleCounts: cleanCounts(counts), settings: Object.assign({}, S.settings), ignoreMax: !!S.setup.random });
       LS.set('ww.game', game);
       enterGame(game);
     } catch (e) { console.error(e); showError(e); }

@@ -76,7 +76,7 @@
   function uniq(arr) { var o = []; arr.forEach(function (x) { if (o.indexOf(x) < 0) o.push(x); }); return o; }
 
   // ---------------------------------------------------------------- setup
-  function validateSetup(playerCount, roleCounts) {
+  function validateSetup(playerCount, roleCounts, vopts) {
     var errors = [];
     roleCounts = roleCounts || {};
     var n = playerCount | 0;
@@ -89,7 +89,7 @@
       if (!r) { errors.push('Unbekannte Rolle: ' + id + '.'); return; }
       if (c < 0) { errors.push('Ungültige Anzahl für ' + r.name + '.'); return; }
       if (c === 0) return;
-      if (c > r.max) errors.push('Zu viele ' + r.name + ' (höchstens ' + r.max + ').');
+      if (c > r.max && !(vopts && vopts.ignoreMax && r.max >= 2)) errors.push('Zu viele ' + r.name + ' (höchstens ' + r.max + ').');
       if (c % r.groupSize !== 0) errors.push(r.name + ' gibt es nur in Gruppen von ' + r.groupSize + '.');
       total += c;
       if (r.team === 'werwolf') wolves += c;
@@ -168,6 +168,8 @@
         var okId = function (id) { return can(id) && (BY(id).team !== 'werwolf' || wolvesNow2 < wolfCap); };
         var next = fill.filter(function (id) { return okId(id) && (BY(id).team !== 'solo' || solos < (n < 9 ? 1 : 2)); })[0];
         if (!next) next = fill.filter(okId)[0];
+        // Pool reicht nicht: mehrfach erlaubte Rollen (max >= 2) beliebig oft wiederholen, Wölfe bleiben begrenzt
+        if (!next) next = fill.filter(function (id) { var r = BY(id); return r.max >= 2 && r.groupSize === 1 && r.team !== 'werwolf' && used + 1 <= n; })[0];
         if (!next) break;
         add(next);
         fill.push(fill.splice(fill.indexOf(next), 1)[0]);
@@ -183,7 +185,7 @@
     if (opts.settings) Object.keys(opts.settings).forEach(function (k) { settings[k] = opts.settings[k]; });
     var plist = opts.players || [];
     var rc = opts.roleCounts || {};
-    var v = validateSetup(plist.length, rc);
+    var v = validateSetup(plist.length, rc, { ignoreMax: !!opts.ignoreMax });
     if (!v.ok) throw new Error(v.errors.join(' '));
     var seed = (opts.seed != null ? opts.seed : Math.floor(Math.random() * 4294967296)) | 0;
     var game = {
